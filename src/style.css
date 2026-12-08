@@ -1,12 +1,23 @@
+@font-face {
+  font-family: 'Noto Sans';
+  src: url('./fonts/noto-sans-latin.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Workbench Noto Sans SC';
+  src: url('./fonts/noto-sans-sc.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
 :root {
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    'PingFang SC',
-    'Microsoft YaHei',
-    'Noto Sans CJK SC',
-    sans-serif;
+  --ui-sans: 'Noto Sans', 'Noto Sans CJK SC', 'Noto Sans SC', 'Workbench Noto Sans SC',
+    'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --slide-sans: system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei',
+    'Noto Sans CJK SC', sans-serif;
+  font-family: var(--ui-sans);
   color: #242e28;
   background: #f8f7f1;
   color-scheme: light;
@@ -19,7 +30,6 @@
   --border: #cdd1c6;
   --paper: #f8f7f1;
   --serif: Georgia, 'Times New Roman', serif;
-  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
   --gutter: clamp(20px, 4.6vw, 70px);
 }
 * {
@@ -99,20 +109,17 @@ p {
   display: flex;
   gap: 8px;
   align-items: center;
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 400;
+  white-space: nowrap;
 }
 .brand svg {
   width: 24px;
   height: 24px;
 }
-.brand-parent {
-  color: #d8e4d9;
-  font-size: 15px;
-  font-weight: 500;
-}
-.brand-product {
-  padding-inline-start: 9px;
-  border-inline-start: 1px solid #698273;
-  font: 500 22px/1 var(--serif);
+.brand strong {
+  font-weight: 600;
 }
 .guide-link {
   display: flex;
@@ -158,8 +165,10 @@ main:focus {
   padding-bottom: 23px;
 }
 .library-heading h1 {
-  font: 500 clamp(48px, 4.4vw, 68px) / 1 var(--serif);
-  letter-spacing: -0.05em;
+  font-size: clamp(42px, 4vw, 60px);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
 }
 .library-heading p {
   font-size: 15px;
@@ -202,8 +211,10 @@ main:focus {
 }
 .section-heading h2,
 .triage-toolbar h2 {
-  font: normal 25px/1.1 var(--serif);
-  letter-spacing: -0.035em;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
 }
 .deck-grid,
 .triage-grid {
@@ -276,7 +287,9 @@ main:focus {
   padding: 18px 20px;
 }
 .cover-category {
-  font: 500 12px/1.2 var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
 }
 .cover-copy strong {
   display: block;
@@ -506,12 +519,17 @@ main:focus {
 }
 .page-title h1,
 .workspace-title h1 {
-  font: normal clamp(31px, 3vw, 48px) / 1.07 var(--serif);
-  letter-spacing: -0.045em;
+  font-size: clamp(31px, 3vw, 48px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
   text-wrap: pretty;
 }
 .page-title p {
   margin-top: 8px;
+}
+.page-title p[lang] {
+  font-size: 16px;
 }
 .triage-actions {
   display: flex;
@@ -535,7 +553,9 @@ main:focus {
   gap: 8px;
 }
 .triage-toolbar h2 span {
-  font: 12px var(--mono);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: normal;
   color: var(--faded);
 }
 .triage-toolbar p {
@@ -622,13 +642,13 @@ main:focus {
   padding: 9px 0 0;
 }
 .triage-caption > span {
-  font: 12px var(--mono);
+  font-size: 12px;
   color: var(--faded);
 }
 .triage-caption h3 {
   font-size: 15px;
   line-height: 1.35;
-  font-weight: 615;
+  font-weight: 500;
   letter-spacing: -0.025em;
 }
 .triage-controls {
@@ -668,6 +688,7 @@ main:focus {
   display: block;
 }
 .slide-frame {
+  font-family: var(--slide-sans);
   width: 100%;
   aspect-ratio: 16/9;
   position: relative;
@@ -1029,6 +1050,12 @@ main:focus {
   font-size: 11px;
   color: var(--faded);
 }
+.diagram-status,
+.diagram-edit,
+.visual-tools,
+.ghost {
+  font-family: var(--ui-sans);
+}
 .ghost {
   margin-top: 0.55em;
   border: 1px dashed #b28736;
@@ -1167,7 +1194,8 @@ main:focus {
   padding-inline: 5px;
 }
 .rail-heading > span {
-  font: 11px var(--mono);
+  font-size: 12px;
+  font-weight: 400;
 }
 .rail-items {
   display: flex;
@@ -1195,7 +1223,7 @@ main:focus {
 .rail-state {
   margin-top: 4px;
   justify-content: space-between;
-  font: 11px var(--mono);
+  font-size: 12px;
   color: #475641;
 }
 .rail-state > div {
@@ -1210,12 +1238,14 @@ main:focus {
   border-radius: 50%;
   background: #956514;
   color: white;
-  font: bold 10px/1 var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }
 .vlm-icon {
-  font:
-    650 9px/1.3 system-ui,
-    sans-serif;
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 1.3;
   color: #344e36;
 }
 .workarea {
@@ -1239,7 +1269,6 @@ main:focus {
 }
 .current-heading .small-label {
   flex: 0 0 auto;
-  font: 12px var(--mono);
   color: #4b574b;
 }
 .current-heading h2 {
@@ -1282,7 +1311,9 @@ main:focus {
   width: 24px;
   height: 24px;
   background: #eef0e9;
-  font: 500 15px/1 var(--serif);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
   color: #4c5a4e;
   border-radius: 2px;
 }
@@ -1295,7 +1326,7 @@ main:focus {
   margin-left: auto;
 }
 .pane-nav span {
-  font: 11px var(--mono);
+  font-size: 12px;
   color: var(--faded);
   white-space: nowrap;
 }
@@ -1395,7 +1426,23 @@ main:focus {
 }
 .work-navigation > span {
   color: var(--faded);
-  font: 12px var(--mono);
+  font-size: 12px;
+}
+.card-meta,
+.example-ids,
+.triage-summary,
+.triage-toolbar h2 span,
+.triage-caption > span,
+.rail-heading > span,
+.rail-state,
+.current-heading .small-label,
+.pane-nav,
+.work-navigation > span,
+.warning-pill,
+.dialog-head h2,
+.stage-list,
+.markdown-info {
+  font-variant-numeric: tabular-nums;
 }
 .toast {
   position: fixed;
@@ -1448,8 +1495,10 @@ main:focus {
   border-bottom: 1px solid var(--border);
 }
 .dialog-head h2 {
-  font: normal 24px/1.12 var(--serif);
-  letter-spacing: -0.6px;
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
 }
 .icon-button {
   width: 29px;
@@ -1657,18 +1706,12 @@ main:focus {
     gap: 10px;
   }
   .brand {
-    gap: 5px;
+    gap: 6px;
+    font-size: 16px;
   }
   .brand svg {
     width: 20px;
     height: 20px;
-  }
-  .brand-parent {
-    font-size: 14px;
-  }
-  .brand-product {
-    padding-inline-start: 6px;
-    font-size: 20px;
   }
   .library {
     padding-block: 25px 35px;
@@ -1678,7 +1721,7 @@ main:focus {
     padding-bottom: 17px;
   }
   .library-heading h1 {
-    font-size: 45px;
+    font-size: 40px;
   }
   .library-heading p {
     font-size: 14px;

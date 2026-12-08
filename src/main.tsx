@@ -124,8 +124,7 @@ function App() {
             onClick={() => setStage('library')}
           >
             <SlidesMark />
-            <span className="brand-parent">Workbench</span>{' '}
-            <span className="brand-product">Slides</span>
+            <span>Workbench <strong>Slides</strong></span>
           </button>
           <button className="guide-link" onClick={() => setGuide(true)}>
             <Icon name="book" size={17} />

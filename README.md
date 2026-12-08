@@ -18,7 +18,8 @@ The production site is in `dist/`. Run `npm run preview` and open the local URL 
 - The supported offline build targets are Linux x64, macOS arm64, and Windows x64. The cache includes the matching esbuild and Rollup optional native packages, including Linux GNU/musl and the macOS file watcher. Other target architectures need their matching tarballs before disconnecting.
 - `.npmrc` directs installs to the project cache in offline mode, disables registry audit, funding, and update checks, and suppresses dependency installation scripts. esbuild resolves the executable from the locked optional native package.
 - Mermaid 10.9.4 is committed as its complete upstream browser bundle in `vendor/mermaid/`. Its MIT license is alongside the script. The bundle is loaded locally when a diagram is rendered. Its SHA-256 is `1360dfc1fbdbf83466b8c49c778c17a23bbb15718c176356a7f4d2c95c54da07`.
-- PowerPoint export dynamically imports the browser-compatible ES distribution of PptxGenJS 4.0.1. All charts, diagram assets, icons, and slide previews are local. Chinese and Latin text use system fonts.
+- PowerPoint export dynamically imports the browser-compatible ES distribution of PptxGenJS 4.0.1. All charts, diagram assets, icons, and slide previews are local.
+- The interface bundles Noto Sans Latin (`@fontsource-variable/noto-sans` 5.3.1) and a Noto Sans CJK SC 2.004 subset covering the prototype’s Chinese text. Other characters use installed fonts. Both font files are in `src/fonts/`, with their [SIL Open Font License](public/licenses/noto-sans.txt).
 
 ## Publish on GitHub Pages
 
