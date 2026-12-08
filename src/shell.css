@@ -50,7 +50,7 @@
   font-weight: 500;
 }
 .language-pair > svg:first-child {
-  color: var(--primary);
+  color: var(--accent-ink);
   margin-inline-end: 2px;
 }
 .mobile-guide {
@@ -82,11 +82,11 @@
 .app-rail button:focus-visible,
 .mobile-guide:hover {
   background: var(--active-tint);
-  color: var(--primary);
+  color: var(--accent-ink);
 }
 .app-rail button[aria-current='page'] {
   background: var(--primary);
-  color: white;
+  color: var(--on-primary);
 }
 .rail-tooltip {
   display: none;

@@ -86,7 +86,7 @@
   letter-spacing: -0.02em;
 }
 .deck-card:is(:hover, :focus-visible) h3 {
-  color: var(--primary);
+  color: var(--accent-ink);
 }
 .card-detail p {
   color: var(--faded);
@@ -107,7 +107,7 @@
 }
 .card-meta svg:last-child {
   margin-inline-start: auto;
-  color: var(--primary);
+  color: var(--accent-ink);
 }
 .import-section {
   margin-top: 20px;
@@ -157,7 +157,7 @@
   align-items: center;
   gap: 16px;
   padding: 20px;
-  border: 1px dashed #aab4ce;
+  border: 1px dashed #a9bdca;
   border-radius: 12px;
   background: #f8f9fc;
 }
@@ -169,7 +169,7 @@
   height: 42px;
   background: var(--active-tint);
   border-radius: 11px;
-  color: var(--primary);
+  color: var(--accent-ink);
 }
 .upload-box p,
 .upload-box small {
@@ -192,7 +192,7 @@
 }
 .drag-active {
   background: var(--active-tint);
-  border-color: var(--primary);
+  border-color: var(--accent-edge);
 }
 @media (max-width: 850px) {
   .library-section {

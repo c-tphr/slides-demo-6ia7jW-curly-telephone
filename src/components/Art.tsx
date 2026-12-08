@@ -4,10 +4,10 @@ import type { DeckData } from '../model'
 export function SlidesMark() {
   return (
     <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <rect x="1" y="1" width="38" height="38" rx="9" fill="#5269d4" />
+      <rect x="1" y="1" width="38" height="38" rx="9" fill="var(--primary)" />
       <path
         d="m8 15 12-7 12 7-12 7Zm0 6 12 7 12-7m-24 6 12 7 12-7"
-        stroke="#fff"
+        stroke="var(--on-primary)"
         strokeWidth="2"
         strokeLinejoin="round"
       />
