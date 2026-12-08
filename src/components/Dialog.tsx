@@ -17,12 +17,16 @@ export function Dialog({
     id = useId()
   useEffect(() => {
     const el = ref.current!
+    const opener = document.activeElement
     el.showModal()
     const scroll = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       el.close()
       document.body.style.overflow = scroll
+      if (opener instanceof HTMLElement && opener.isConnected && opener !== document.body) {
+        opener.focus({ preventScroll: true })
+      }
     }
   }, [])
   return (

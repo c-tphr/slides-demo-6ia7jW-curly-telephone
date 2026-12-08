@@ -20,6 +20,7 @@ function App() {
     [guide, setGuide] = useState(false),
     [notice, setNotice] = useState('')
   const timer = useRef<number>()
+  const previousStage = useRef(stage)
   function toast(s: string) {
     clearTimeout(timer.current)
     setNotice(s)
@@ -27,6 +28,9 @@ function App() {
   }
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
+    if (previousStage.current !== stage)
+      document.getElementById('main-content')?.focus({ preventScroll: true })
+    previousStage.current = stage
     window.scrollTo(0, 0)
     document.title =
       (stage === 'library'
@@ -91,6 +95,9 @@ function App() {
   ]
   return (
     <>
+      <a className="skip-link" href="#main-content">
+        Skip to content
+      </a>
       <header className="app-header">
         <div className="header-inner">
           <button
@@ -105,7 +112,7 @@ function App() {
           <span className="studio-name">Translation Studio</span>
           <div className="header-actions">
             <span className="local-status">
-              <i className="status-dot" />
+              <Icon name="folder" size={15} />
               Local workspace
             </span>
             <span className="header-divider" />
@@ -157,7 +164,7 @@ function App() {
           </div>
           <div className="dialog-actions">
             <button className="button primary" onClick={() => setGuide(false)}>
-              Back to workspace
+              Close guide
               <Icon name="arrow" size={15} />
             </button>
           </div>

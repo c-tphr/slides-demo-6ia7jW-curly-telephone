@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react'
 import { decks } from '../data'
 import { displayIndex, type DeckData } from '../model'
 import { Icon } from './Icon'
-import { CoverArt, StudioArt } from './Art'
+import { CoverArt } from './Art'
 
 export function DeckCard({
   deck,
@@ -26,31 +26,24 @@ export function DeckCard({
     >
       <div className="card-cover">
         <div className="cover-copy">
-          <span className="cover-category">
-            <i />
-            {deck.category}
-          </span>
+          <span className="cover-category">{deck.category}</span>
           <strong lang="zh-CN">
             {lines.map((l) => (
               <span key={l}>{l}</span>
             ))}
           </strong>
         </div>
-        <CoverArt theme={deck.theme} />
+        <CoverArt theme={deck.theme} printed />
       </div>
       <div className="card-detail">
-        <h3>{deck.titleEn}</h3>
+        <div className="card-title">
+          <h3>{deck.titleEn}</h3>
+          <Icon name="upRight" size={16} />
+        </div>
         <p>{deck.description}</p>
         <div className="card-meta">
-          <span>
-            <Icon name="deck" size={15} />
-            {deck.slides.length} slides
-          </span>
-          <i />
-          <span>ZH → EN</span>
-          <span className="card-open">
-            <Icon name="arrow" size={16} />
-          </span>
+          <Icon name="deck" size={14} />
+          {deck.slides.length} slides
         </div>
       </div>
     </button>
@@ -58,16 +51,19 @@ export function DeckCard({
 }
 export function Library({ open }: { open: (source: string | File) => Promise<void> }) {
   const [uuid, setUuid] = useState(''),
-    [error, setError] = useState(''),
+    [error, setError] = useState<{ kind: 'id' | 'file'; message: string } | null>(null),
     [drag, setDrag] = useState(false)
   const input = useRef<HTMLInputElement>(null),
     file = useRef<HTMLInputElement>(null)
   async function load(value: string | File) {
     try {
-      setError('')
+      setError(null)
       await open(value)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unable to open this deck.')
+      setError({
+        kind: typeof value === 'string' ? 'id' : 'file',
+        message: e instanceof Error ? e.message : 'Unable to open this deck.',
+      })
     }
   }
   function submit(e: FormEvent) {
@@ -75,36 +71,19 @@ export function Library({ open }: { open: (source: string | File) => Promise<voi
     void load(uuid)
   }
   return (
-    <main className="library page-shell">
-      <section className="library-hero">
-        <div className="hero-copy">
-          <div className="hero-kicker">
-            <span className="hero-rule" />
-            Translation workspace
-          </div>
+    <main id="main-content" tabIndex={-1} className="library page-shell">
+      <div className="library-heading">
+        <div>
           <h1>Deck library</h1>
-          <p>
-            Translate Chinese presentations into editable English slides,
-            <br className="large-only" /> with source and translation side by side.
-          </p>
-          <div className="language-pair">
-            <Icon name="translate" size={15} />
-            <span>Chinese</span>
-            <Icon name="arrow" size={13} />
-            <span>English</span>
-          </div>
+          <p>Open a presentation to translate and edit its slides side by side.</p>
         </div>
-        <StudioArt />
-      </section>
+        <div className="language-pair" aria-label="Chinese to English">
+          <Icon name="translate" size={17} /> Chinese <Icon name="arrow" size={14} /> English
+        </div>
+      </div>
       <section className="library-section">
         <div className="section-heading">
-          <div>
-            <h2>Sample decks</h2>
-            <p>Choose a deck to inspect its slides and configure translation.</p>
-          </div>
-          <span className="section-count">
-            <Icon name="layers" size={14} />3 decks
-          </span>
+          <h2>Sample decks</h2>
         </div>
         <div className="deck-grid">
           {decks.map((d, i) => (
@@ -119,31 +98,34 @@ export function Library({ open }: { open: (source: string | File) => Promise<voi
         <div className="import-grid">
           <div className="import-box">
             <div className="import-heading">
-              <span className="small-icon">
-                <Icon name="id" size={18} />
-              </span>
-              <h3>Look up a source ID</h3>
+              <h3>
+                <label htmlFor="uuid">Source ID (UUID)</label>
+              </h3>
             </div>
             <form onSubmit={submit}>
-              <label className="sr-only" htmlFor="uuid">
-                Source ID (UUID)
-              </label>
               <input
                 ref={input}
                 id="uuid"
                 autoComplete="off"
                 spellCheck={false}
                 placeholder="Enter source UUID"
+                aria-invalid={error?.kind === 'id' || undefined}
+                aria-describedby={error?.kind === 'id' ? 'lookup-error' : undefined}
                 value={uuid}
                 onChange={(e) => {
                   setUuid(e.target.value)
-                  setError('')
+                  setError(null)
                 }}
               />
               <button className="button" type="submit">
                 Look up <Icon name="arrow" size={15} />
               </button>
             </form>
+            {error?.kind === 'id' && (
+              <p id="lookup-error" role="alert" className="form-error">
+                {error.message}
+              </p>
+            )}
             <div className="example-ids">
               <span>Example IDs</span>
               {decks.map((d, i) => (
@@ -152,7 +134,7 @@ export function Library({ open }: { open: (source: string | File) => Promise<voi
                   title={d.id}
                   onClick={() => {
                     setUuid(d.id)
-                    setError('')
+                    setError(null)
                     input.current?.focus()
                   }}
                 >
@@ -189,11 +171,16 @@ export function Library({ open }: { open: (source: string | File) => Promise<voi
                 </button>
               </p>
               <small>Mock upload opens the regional strategy sample.</small>
+              {error?.kind === 'file' && (
+                <p role="alert" className="form-error">
+                  {error.message}
+                </p>
+              )}
             </div>
             <input
               ref={file}
               type="file"
-              className="sr-only"
+              hidden
               aria-label="Upload PowerPoint file"
               tabIndex={-1}
               accept=".pptx"
@@ -205,12 +192,6 @@ export function Library({ open }: { open: (source: string | File) => Promise<voi
             />
           </div>
         </div>
-        {error && (
-          <p role="alert" className="form-error">
-            <Icon name="warn" size={15} />
-            {error}
-          </p>
-        )}
       </section>
     </main>
   )

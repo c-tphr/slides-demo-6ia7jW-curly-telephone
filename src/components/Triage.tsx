@@ -9,10 +9,12 @@ export function Switch({
   on,
   onClick,
   label,
+  children,
 }: {
   on: boolean
   onClick: () => void
   label: string
+  children: React.ReactNode
 }) {
   return (
     <button
@@ -23,7 +25,8 @@ export function Switch({
       className={'switch' + (on ? ' on' : '')}
       onClick={onClick}
     >
-      <span />
+      <span className="switch-track" aria-hidden="true" />
+      {children}
     </button>
   )
 }
@@ -45,7 +48,7 @@ export function Triage({
     setSelected(selected.includes(i) ? selected.filter((n) => n !== i) : [...selected, i])
   }
   return (
-    <main className="triage page-shell">
+    <main id="main-content" tabIndex={-1} className="triage page-shell">
       <div className="breadcrumb">
         <button onClick={back}>Deck library</button>
         <Icon name="right" size={13} />
@@ -53,25 +56,26 @@ export function Triage({
       </div>
       <div className="page-title">
         <div>
-          <div className={'deck-category ' + deck.theme}>
-            <i />
-            {deck.category}
-          </div>
           <h1>{deck.titleEn}</h1>
           <p lang="zh-CN">{deck.titleZh}</p>
         </div>
-        <button className="button primary" onClick={translate}>
-          <Icon name="translate" size={17} />
-          Translate Deck
-          <Icon name="arrow" size={15} />
-        </button>
+        <div className="triage-actions">
+          <button className="button primary" onClick={translate}>
+            <Icon name="translate" size={17} />
+            Translate Deck
+            <Icon name="arrow" size={15} />
+          </button>
+          <p className="triage-summary" aria-live="polite">
+            {selected.length} of {deck.slides.length} slides selected for VLM
+          </p>
+        </div>
       </div>
       <div className="triage-toolbar">
         <div>
           <h2>
-            Source slides <span>{displayIndex(deck.slides.length)}</span>
+            Source slides <span>({deck.slides.length})</span>
           </h2>
-          <p>Preview each slide and select a VLM layout pass for complex visual content.</p>
+          <p>Use the vision-language model (VLM) to group callouts and recover reading order.</p>
         </div>
         <div className="switch-label">
           <Switch
@@ -82,8 +86,9 @@ export function Triage({
               )
             }
             label="Apply VLM to all slides"
-          />
-          Apply VLM to all slides
+          >
+            Apply VLM to all slides
+          </Switch>
         </div>
       </div>
       <div className="triage-grid">
@@ -95,9 +100,8 @@ export function Triage({
               aria-label={'Preview source slide ' + s.index}
             >
               <SourceSlide slide={s} deck={deck} mini />
-              <span className="enlarge">
-                <Icon name="expand" size={15} />
-                Preview
+              <span className="enlarge" aria-hidden="true">
+                <Icon name="expand" size={14} />
               </span>
             </button>
             <div className="triage-card-body">
@@ -111,25 +115,24 @@ export function Triage({
                     label={'VLM pass on slide ' + s.index}
                     on={selected.includes(s.index)}
                     onClick={() => toggle(s.index)}
-                  />
-                  VLM pass
+                  >
+                    VLM pass
+                  </Switch>
                 </div>
                 {s.vlmRecommended && (
-                  <span className="recommend" tabIndex={0} title={classifierHint}>
+                  <span className="recommend" tabIndex={0} aria-describedby={'vlm-hint-' + s.index}>
                     <Icon name="focus" size={13} />
                     Recommended for VLM
                     <Icon name="info" size={12} />
-                    <span role="tooltip">{classifierHint}</span>
+                    <span id={'vlm-hint-' + s.index} role="tooltip">
+                      {classifierHint}
+                    </span>
                   </span>
                 )}
               </div>
             </div>
           </article>
         ))}
-      </div>
-      <div className="triage-summary">
-        <Icon name="focus" size={16} />
-        {selected.length} of {deck.slides.length} slides selected for VLM
       </div>
       {preview !== null && (
         <Dialog

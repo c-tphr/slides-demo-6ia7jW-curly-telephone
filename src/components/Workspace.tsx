@@ -142,7 +142,7 @@ export function Workspace({ deck, change, library, triage, toast }: Props) {
     </div>
   )
   return (
-    <main className="workspace">
+    <main id="main-content" tabIndex={-1} className="workspace">
       <div className="workspace-head">
         <div className="breadcrumb">
           <button onClick={library}>Deck library</button>
@@ -161,7 +161,7 @@ export function Workspace({ deck, change, library, triage, toast }: Props) {
               </span>
             )}
             <span className="status-pill">
-              <i className="status-dot" />
+              <Icon name="sync" size={14} />
               {total} slides synced
             </span>
           </div>
@@ -183,15 +183,16 @@ export function Workspace({ deck, change, library, triage, toast }: Props) {
               on={sync}
               onClick={() => setSync(!sync)}
               label={'Sync Highlighting: ' + (sync ? 'On' : 'Off')}
-            />
-            <span>Sync highlighting</span>
-            <span className="switch-state">{sync ? 'On' : 'Off'}</span>
+            >
+              Sync highlighting
+              <span className="switch-state">{sync ? 'On' : 'Off'}</span>
+            </Switch>
           </div>
         </div>
         <div className="button-row export-row">
           {count > 0 && (
             <span className="warning-pill">
-              <i />
+              <Icon name="warn" size={14} />
               {count} unreviewed omission{count === 1 ? '' : 's'}
             </span>
           )}
@@ -228,6 +229,15 @@ export function Workspace({ deck, change, library, triage, toast }: Props) {
                   className={'rail-slide' + (i === j ? ' selected' : '')}
                   aria-current={i === j ? 'page' : undefined}
                   aria-label={'Slide ' + s.index + ' of ' + total + ', ' + s.titleEn}
+                  aria-description={
+                    [
+                      s.dropAlerts.some((a) => a.status === 'unresolved') && 'Unreviewed omission',
+                      s.vlmApplied && 'VLM applied',
+                      (s.speakerNotes.zh || s.speakerNotes.en) && 'Speaker notes',
+                    ]
+                      .filter(Boolean)
+                      .join(', ') || undefined
+                  }
                   onClick={() => idx(j)}
                 >
                   <SourceSlide deck={deck} slide={s} mini />
@@ -237,11 +247,13 @@ export function Workspace({ deck, change, library, triage, toast }: Props) {
                     </span>
                     <div>
                       {s.dropAlerts.some((a) => a.status === 'unresolved') && (
-                        <i
+                        <span
                           className="amber-dot"
                           title="Unreviewed omission"
                           aria-label="Unreviewed omission"
-                        />
+                        >
+                          !
+                        </span>
                       )}
                       {s.vlmApplied && (
                         <span className="vlm-icon" title="VLM applied">
@@ -291,8 +303,10 @@ export function Workspace({ deck, change, library, triage, toast }: Props) {
           <div className="pane-pair">
             <section className="pane">
               <div className="pane-heading">
-                <span className="lang-chip">ZH</span>
-                <h3>Source slide</h3>
+                <span className="lang-chip" aria-hidden="true">
+                  文
+                </span>
+                <h3>Chinese source</h3>
                 {paneNav('source')}
               </div>
               <SourceSlide key={i} deck={deck} slide={slide} links={links} />
@@ -303,7 +317,9 @@ export function Workspace({ deck, change, library, triage, toast }: Props) {
             </section>
             <section className="pane">
               <div className="pane-heading">
-                <span className="lang-chip en">EN</span>
+                <span className="lang-chip en" aria-hidden="true">
+                  Aa
+                </span>
                 <h3>English translation</h3>
                 {paneNav('target')}
               </div>
