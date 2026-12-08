@@ -10,7 +10,7 @@ export const ingestionService = {
     }
     const match = decks.find((deck) => deck.id === uuidOrFile.trim().toLowerCase())
     if (!match)
-      throw new Error('No sample deck matches this source ID. Choose an example ID below.')
+      throw new Error('No deck matches this source ID. Check the ID or open a deck from Recent files.')
     return structuredClone(match)
   },
 }

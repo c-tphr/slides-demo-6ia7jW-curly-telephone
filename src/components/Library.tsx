@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { decks } from '../data'
-import { displayIndex, type DeckData } from '../model'
+import type { DeckData } from '../model'
 import { Icon } from './Icon'
 import { SourceSlide } from './Slides'
 
@@ -28,8 +28,7 @@ export function Library({ open }: { open: (source: string | File) => Promise<voi
   const [uuid, setUuid] = useState(''),
     [error, setError] = useState<{ kind: 'id' | 'file'; message: string } | null>(null),
     [drag, setDrag] = useState(false)
-  const input = useRef<HTMLInputElement>(null),
-    file = useRef<HTMLInputElement>(null)
+  const file = useRef<HTMLInputElement>(null)
   async function load(value: string | File) {
     try {
       setError(null)
@@ -70,7 +69,6 @@ export function Library({ open }: { open: (source: string | File) => Promise<voi
             </h3>
             <form onSubmit={submit}>
               <input
-                ref={input}
                 id="uuid"
                 autoComplete="off"
                 spellCheck={false}
@@ -92,22 +90,6 @@ export function Library({ open }: { open: (source: string | File) => Promise<voi
                 {error.message}
               </p>
             )}
-            <div className="example-ids">
-              <span>Example IDs</span>
-              {decks.map((d, i) => (
-                <button
-                  key={d.id}
-                  title={d.id}
-                  onClick={() => {
-                    setUuid(d.id)
-                    setError(null)
-                    input.current?.focus()
-                  }}
-                >
-                  Deck {displayIndex(i + 1)}
-                </button>
-              ))}
-            </div>
           </div>
           <div
             className={'upload-box' + (drag ? ' drag-active' : '')}

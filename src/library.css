@@ -152,25 +152,6 @@
 .import-box form .button {
   min-height: 40px;
 }
-.example-ids {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 3px 12px;
-  color: var(--faded);
-  font-size: 12px;
-}
-.example-ids button {
-  min-height: 26px;
-  padding: 0;
-  color: var(--primary);
-  font-size: inherit;
-  font-variant-numeric: tabular-nums;
-}
-.example-ids button:is(:hover, :focus-visible) {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .upload-box {
   display: flex;
   align-items: center;
