@@ -2,48 +2,23 @@ import { useRef, useState, type FormEvent } from 'react'
 import { decks } from '../data'
 import { displayIndex, type DeckData } from '../model'
 import { Icon } from './Icon'
-import { CoverArt } from './Art'
+import { SourceSlide } from './Slides'
 
-export function DeckCard({
-  deck,
-  index,
-  onOpen,
-}: {
-  deck: DeckData
-  index: number
-  onOpen: () => void
-}) {
-  const lines = [
-    ['华东区市场', '战略复盘'],
-    ['供应链风控', '系统架构'],
-    ['智能客服', '多代理工作流'],
-  ][index]
+function DeckCard({ deck, onOpen }: { deck: DeckData; onOpen: () => void }) {
   return (
-    <button
-      className={'deck-card ' + deck.theme}
-      onClick={onOpen}
-      aria-label={'Open ' + deck.titleEn}
-    >
-      <div className="card-cover">
-        <div className="cover-copy">
-          <span className="cover-category">{deck.category}</span>
-          <strong lang="zh-CN">
-            {lines.map((l) => (
-              <span key={l}>{l}</span>
-            ))}
-          </strong>
+    <button className="deck-card" onClick={onOpen} aria-label={'Open ' + deck.titleEn}>
+      <div className={'file-preview ' + deck.theme}>
+        <div className="preview-sheet">
+          <SourceSlide deck={deck} slide={deck.slides[0]} mini />
         </div>
-        <CoverArt theme={deck.theme} printed />
       </div>
       <div className="card-detail">
-        <div className="card-title">
-          <h3>{deck.titleEn}</h3>
-          <Icon name="upRight" size={16} />
-        </div>
+        <h3>{deck.titleEn}</h3>
         <p>{deck.description}</p>
         <div className="card-meta">
-          <Icon name="deck" size={14} />
+          <Icon name="deck" size={15} />
           {deck.slides.length} slides
+          <Icon name="right" size={15} />
         </div>
       </div>
     </button>
@@ -73,35 +48,26 @@ export function Library({ open }: { open: (source: string | File) => Promise<voi
   return (
     <main id="main-content" tabIndex={-1} className="library page-shell">
       <div className="library-heading">
-        <div>
-          <h1>Deck library</h1>
-          <p>Open a presentation to translate and edit its slides side by side.</p>
-        </div>
-        <div className="language-pair" aria-label="Chinese to English">
-          <Icon name="translate" size={17} /> Chinese <Icon name="arrow" size={14} /> English
-        </div>
+        <h1>Deck library</h1>
+        <p>Open a presentation to translate and edit its slides side by side.</p>
       </div>
       <section className="library-section">
-        <div className="section-heading">
-          <h2>Recent files</h2>
-        </div>
+        <h2>Recent files</h2>
         <div className="deck-grid">
-          {decks.map((d, i) => (
-            <DeckCard deck={d} key={d.id} index={i} onOpen={() => void load(d.id)} />
+          {decks.map((d) => (
+            <DeckCard deck={d} key={d.id} onOpen={() => void load(d.id)} />
           ))}
         </div>
       </section>
       <section className="library-section import-section">
-        <div className="section-heading">
-          <h2>Open a presentation</h2>
-        </div>
+        <h2 id="import-heading" tabIndex={-1}>
+          Open a presentation
+        </h2>
         <div className="import-grid">
           <div className="import-box">
-            <div className="import-heading">
-              <h3>
-                <label htmlFor="uuid">Source ID (UUID)</label>
-              </h3>
-            </div>
+            <h3>
+              <label htmlFor="uuid">Source ID (UUID)</label>
+            </h3>
             <form onSubmit={submit}>
               <input
                 ref={input}
@@ -117,7 +83,7 @@ export function Library({ open }: { open: (source: string | File) => Promise<voi
                   setError(null)
                 }}
               />
-              <button className="button" type="submit">
+              <button className="button primary" type="submit">
                 Look up <Icon name="arrow" size={15} />
               </button>
             </form>

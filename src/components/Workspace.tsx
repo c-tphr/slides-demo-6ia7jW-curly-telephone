@@ -129,7 +129,7 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
   const props = { slide, deck, links, update, resolve, editDiagram: setDiagram }
   const currentDiagram = slide.targetBlocks.find((b) => b.id === diagram)
   const paneNav = (side: string) => (
-    <div className="pane-nav">
+    <div className="pane-nav" role="group" aria-label={side + ' slide controls'}>
       <button disabled={!i} aria-label={'Previous ' + side + ' slide'} onClick={() => idx(i - 1)}>
         <Icon name="left" size={15} />
       </button>
@@ -154,23 +154,33 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
   return (
     <main id="main-content" tabIndex={-1} className="workspace">
       <div className="workspace-head">
-        <div className="breadcrumb">
+        <nav className="breadcrumb" aria-label="Breadcrumb">
           <button onClick={library}>Deck library</button>
           <Icon name="right" size={12} />
           <button onClick={triage}>Slide triage</button>
           <Icon name="right" size={12} />
-          <span>Translation workspace</span>
-        </div>
+          <span aria-current="page">Translation workspace</span>
+        </nav>
         <div className="workspace-title">
           <h1>{deck.titleEn}</h1>
           <div className="workspace-flags">
+            {count > 0 && (
+              <span className="warning-pill">
+                <Icon name="warn" size={14} />
+                {count} unreviewed omission{count === 1 ? '' : 's'}
+              </span>
+            )}
             {!hasNotes && (
               <span className="status-pill">
                 <Icon name="notes" size={13} />
                 No speaker notes
               </span>
             )}
-            <span className="status-pill">
+            <span className={'status-pill save-status ' + saveStatus}>
+              <Icon
+                name={saveStatus === 'saved' ? 'check' : saveStatus === 'pending' ? 'sync' : 'warn'}
+                size={14}
+              />
               <span
                 role="status"
                 title={
@@ -191,7 +201,7 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
         </div>
       </div>
       <div className="workspace-bar">
-        <div className="button-row">
+        <div className="view-tools" role="group" aria-label="View controls">
           <button
             className="button compact"
             aria-label={rail ? 'Collapse thumbnail rail' : 'Expand thumbnail rail'}
@@ -207,21 +217,22 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
             </Switch>
           </div>
         </div>
-        <div className="button-row export-row">
-          {count > 0 && (
-            <span className="warning-pill">
-              <Icon name="warn" size={14} />
-              {count} unreviewed omission{count === 1 ? '' : 's'}
-            </span>
-          )}
-          <button className="button compact" onClick={() => setDialog('markdown')}>
-            <Icon name="code" size={15} />
-            Inspect Markdown
-          </button>
-          <button className="button compact" onClick={() => void copy()}>
-            <Icon name="copy" size={14} />
-            Copy Clean Markdown
-          </button>
+        <div className="export-row" role="group" aria-label="Export controls">
+          <div className="markdown-tools">
+            <button className="button compact" onClick={() => setDialog('markdown')}>
+              <Icon name="code" size={15} />
+              Inspect Markdown
+            </button>
+            <button
+              className="button compact copy-markdown"
+              aria-label="Copy Clean Markdown"
+              title="Copy Clean Markdown"
+              onClick={() => void copy()}
+            >
+              <Icon name="copy" size={14} />
+              <span>Copy Clean Markdown</span>
+            </button>
+          </div>
           <button
             className="button primary compact"
             aria-busy={generating}
@@ -291,64 +302,74 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
           </aside>
         )}
         <div className="workarea">
-          <div className="current-heading">
-            <div>
-              <span className="small-label">Slide {displayIndex(i + 1)}</span>
-              <h2>{slide.titleEn}</h2>
-            </div>
-            <div className="button-row">
-              {edited && (
-                <span className="edited-pill">
-                  <Icon name="edit" size={12} />
-                  Edited
-                </span>
-              )}
-              {slide.vlmApplied && (
-                <button className="text-button subdued" onClick={() => vlm(false)}>
-                  Use standard layout
+          <section className="comparison-tray" aria-labelledby="current-slide-title">
+            <div className="current-heading">
+              <div>
+                <span className="small-label">Slide {displayIndex(i + 1)}</span>
+                <h2 id="current-slide-title">{slide.titleEn}</h2>
+              </div>
+              <div className="button-row">
+                {edited && (
+                  <span className="edited-pill">
+                    <Icon name="edit" size={12} />
+                    Edited
+                  </span>
+                )}
+                {slide.vlmApplied && (
+                  <button className="text-button subdued" onClick={() => vlm(false)}>
+                    Use standard layout
+                  </button>
+                )}
+                <button
+                  className="button compact vlm-button"
+                  disabled={running}
+                  onClick={() => vlm(true)}
+                >
+                  <Icon name="focus" size={15} />
+                  {running
+                    ? 'Applying…'
+                    : slide.vlmApplied
+                      ? 'Re-run SI Vision'
+                      : 'Run SI Vision on slide'}
                 </button>
-              )}
-              <button
-                className="button compact vlm-button"
-                disabled={running}
-                onClick={() => vlm(true)}
-              >
-                <Icon name="focus" size={15} />
-                {running ? 'Applying…' : slide.vlmApplied ? 'Re-run SI Vision' : 'Run SI Vision on slide'}
-              </button>
+              </div>
             </div>
-          </div>
-          <div className="pane-pair">
-            <section className="pane">
-              <div className="pane-heading">
-                <span className="lang-chip" aria-hidden="true">
-                  文
-                </span>
-                <h3>Chinese source</h3>
-                {paneNav('source')}
-              </div>
-              <SourceSlide key={i} deck={deck} slide={slide} links={links} />
-              <div className="pane-foot">
-                <Icon name="lock" size={13} />
-                Original Chinese
-              </div>
-            </section>
-            <section className="pane">
-              <div className="pane-heading">
-                <span className="lang-chip en" aria-hidden="true">
-                  Aa
-                </span>
-                <h3>English translation</h3>
-                {paneNav('target')}
-              </div>
-              <TargetSlide key={i} {...props} />
-              <div className="pane-foot">
-                <Icon name="edit" size={13} />
-                Click text to edit
-                {slide.vlmApplied && <span className="vlm-state">SI Vision applied</span>}
-              </div>
-            </section>
-          </div>
+            <div className="pane-pair">
+              <section className="pane">
+                <div className="pane-heading">
+                  <span className="lang-chip" aria-hidden="true">
+                    文
+                  </span>
+                  <h3>Chinese source</h3>
+                  {paneNav('source')}
+                </div>
+                <div className="pane-document">
+                  <SourceSlide key={i} deck={deck} slide={slide} links={links} />
+                </div>
+                <div className="pane-foot">
+                  <Icon name="lock" size={13} />
+                  Original Chinese
+                </div>
+              </section>
+              <section className="pane">
+                <div className="pane-heading">
+                  <span className="lang-chip en" aria-hidden="true">
+                    Aa
+                  </span>
+                  <h3>English translation</h3>
+                  {paneNav('target')}
+                </div>
+                <div className="pane-document">
+                  <TargetSlide key={i} {...props} />
+                </div>
+                <div className="pane-foot">
+                  <Icon name="edit" size={13} />
+                  Click text to edit
+                  {slide.vlmApplied && <span className="vlm-state">SI Vision applied</span>}
+                </div>
+              </section>
+            </div>
+          </section>
           {hasNotes && (
             <section className={'notes-tray' + (expanded ? ' expanded' : '')}>
               <div className="notes-head">

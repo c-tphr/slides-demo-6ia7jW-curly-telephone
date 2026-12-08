@@ -4,28 +4,22 @@ import type { DeckData } from '../model'
 export function SlidesMark() {
   return (
     <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-      <rect x="1" y="1" width="38" height="38" rx="9" fill="#243e32" />
+      <rect x="1" y="1" width="38" height="38" rx="9" fill="#5269d4" />
       <path
         d="m8 15 12-7 12 7-12 7Zm0 6 12 7 12-7m-24 6 12 7 12-7"
-        stroke="#e2eed9"
+        stroke="#fff"
         strokeWidth="2"
         strokeLinejoin="round"
       />
     </svg>
   )
 }
-export function CoverArt({
-  theme,
-  printed = false,
-}: {
-  theme: DeckData['theme']
-  printed?: boolean
-}) {
+export function CoverArt({ theme }: { theme: DeckData['theme'] }) {
   const id = useId().replace(/:/g, '')
   const isGreen = theme === 'strategy',
     isClay = theme === 'operations'
-  const ink = printed ? 'var(--cover-ink)' : isGreen ? '#3a6351' : isClay ? '#955e42' : '#62649a'
-  const light = printed ? 'var(--print-dark)' : isGreen ? '#d0dbc4' : isClay ? '#ebc6a3' : '#d2cee6'
+  const ink = isGreen ? '#3a6351' : isClay ? '#955e42' : '#62649a'
+  const light = isGreen ? '#d0dbc4' : isClay ? '#ebc6a3' : '#d2cee6'
   return (
     <svg viewBox="0 0 208 148" className="cover-art" aria-hidden="true" fill="none">
       <defs>
@@ -65,10 +59,7 @@ export function CoverArt({
             [108, 18],
           ].map(([x, y], i) => (
             <g key={i}>
-              <path
-                d={`M${x} ${y}l21-10 24 8-21 11Z`}
-                fill={printed ? 'var(--print-light)' : '#f5d9b9'}
-              />
+              <path d={`M${x} ${y}l21-10 24 8-21 11Z`} fill="#f5d9b9" />
               <path d={`M${x} ${y}l24 9v24l-24-9Z`} fill={light} />
               <path d={`M${x + 24} ${y + 9}l21-11v24l-21 11Z`} fill={light} />
               <path d={`M${x + 24} ${y + 9}l21-11v24l-21 11Z`} fill={'url(#' + id + 'hatch)'} />
@@ -81,7 +72,7 @@ export function CoverArt({
             <ellipse rx="86" ry="32" />
             <ellipse rx="81" ry="32" transform="rotate(63)" />
             <ellipse rx="78" ry="31" transform="rotate(-58)" />
-            <circle r="28" fill={printed ? 'var(--print-dark)' : '#c1bddb'} />
+            <circle r="28" fill="#c1bddb" />
             <circle r="24" fill={'url(#' + id + 'hatch)'} />
             <ellipse rx="13" ry="24" transform="rotate(-18)" />
             <ellipse rx="24" ry="9" transform="rotate(-18)" />
@@ -94,12 +85,7 @@ export function CoverArt({
             [147, 50],
           ].map(([x, y], i) => (
             <g key={i}>
-              <circle
-                cx={x}
-                cy={y}
-                r={i === 0 ? 7 : 5}
-                fill={printed ? 'var(--print-light)' : '#e8e5f0'}
-              />
+              <circle cx={x} cy={y} r={i === 0 ? 7 : 5} fill="#e8e5f0" />
               <circle cx={x} cy={y} r="2" fill={ink} />
             </g>
           ))}

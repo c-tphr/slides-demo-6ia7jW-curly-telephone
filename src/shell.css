@@ -1,0 +1,167 @@
+:root {
+  --shell-header: 58px;
+  --shell-rail: 62px;
+  scroll-padding-top: calc(var(--shell-header) + 8px);
+}
+#root {
+  min-height: 100vh;
+  padding-inline-start: var(--shell-rail);
+}
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--shell-header);
+  margin-inline-start: calc(-1 * var(--shell-rail));
+  padding-inline: 17px clamp(20px, 3vw, 44px);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  color: var(--ink);
+  font-size: 18px;
+  line-height: 1.2;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+.brand svg {
+  width: 28px;
+  height: 28px;
+}
+.brand strong {
+  font-weight: 600;
+}
+.language-pair,
+.mobile-guide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--faded);
+  font-size: 12px;
+  font-weight: 500;
+}
+.language-pair > svg:first-child {
+  color: var(--primary);
+  margin-inline-end: 2px;
+}
+.mobile-guide {
+  display: none;
+}
+.app-rail {
+  position: fixed;
+  z-index: 11;
+  inset: var(--shell-header) auto 0 0;
+  width: var(--shell-rail);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 0 14px;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--border);
+}
+.app-rail button {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  color: var(--faded);
+  display: grid;
+  place-items: center;
+}
+.app-rail button:hover,
+.app-rail button:focus-visible,
+.mobile-guide:hover {
+  background: var(--active-tint);
+  color: var(--primary);
+}
+.app-rail button[aria-current='page'] {
+  background: var(--primary);
+  color: white;
+}
+.rail-tooltip {
+  display: none;
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  color: white;
+  background: var(--ink);
+  padding: 6px 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  border-radius: 6px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.app-rail button:is(:hover, :focus-visible) .rail-tooltip {
+  display: block;
+}
+.rail-deck-tools {
+  margin-top: 5px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 6px;
+}
+.rail-help {
+  margin-top: auto;
+}
+.page-shell {
+  width: 100%;
+  max-width: 1512px;
+  margin-inline: auto;
+  padding-inline: clamp(24px, 3.1vw, 52px);
+}
+@media (max-width: 850px) {
+  :root {
+    --shell-rail: 0px;
+    --shell-header: 52px;
+  }
+  .app-rail {
+    display: none;
+  }
+  .app-header {
+    padding-inline: 16px 12px;
+    gap: 14px;
+  }
+  .brand {
+    font-size: 16px;
+    gap: 7px;
+  }
+  .brand svg {
+    width: 25px;
+    height: 25px;
+  }
+  .language-pair {
+    margin-inline-start: auto;
+  }
+  .mobile-guide {
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    width: 36px;
+    min-height: 40px;
+  }
+  .page-shell {
+    padding-inline: clamp(16px, 3.4vw, 28px);
+  }
+}
+@media (max-width: 520px) {
+  .language-pair {
+    display: none;
+  }
+  .mobile-guide {
+    margin-inline-start: auto;
+  }
+}

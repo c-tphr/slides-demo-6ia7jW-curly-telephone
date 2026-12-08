@@ -49,11 +49,11 @@ export function Triage({
   }
   return (
     <main id="main-content" tabIndex={-1} className="triage page-shell">
-      <div className="breadcrumb">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
         <button onClick={back}>Deck library</button>
         <Icon name="right" size={13} />
-        <span>Slide triage</span>
-      </div>
+        <span aria-current="page">Slide triage</span>
+      </nav>
       <div className="page-title">
         <div>
           <h1>{deck.titleEn}</h1>
@@ -61,7 +61,6 @@ export function Triage({
         </div>
         <div className="triage-actions">
           <button className="button primary" onClick={translate}>
-            <Icon name="translate" size={17} />
             Translate Deck
             <Icon name="arrow" size={15} />
           </button>
@@ -70,73 +69,82 @@ export function Triage({
           </p>
         </div>
       </div>
-      <div className="triage-toolbar">
-        <div>
-          <h2>
-            Source slides <span>({deck.slides.length})</span>
-          </h2>
+      <section className="triage-shelf" aria-labelledby="source-slides-heading">
+        <div className="triage-toolbar">
+          <div className="triage-toolbar-heading">
+            <h2 id="source-slides-heading">
+              Source slides <span>({deck.slides.length})</span>
+            </h2>
+            <div className="switch-label">
+              <Switch
+                on={selected.length === deck.slides.length}
+                onClick={() =>
+                  setSelected(
+                    selected.length === deck.slides.length ? [] : deck.slides.map((s) => s.index)
+                  )
+                }
+                label="Apply SI Vision to all slides"
+              >
+                Apply SI Vision to all slides
+              </Switch>
+            </div>
+          </div>
           <p>
-            Turn on SI Vision for slides with diagrams or several columns. This SI tool looks at the whole
-            slide to help keep labels with the right pictures and steps in the right order.
+            Turn on SI Vision for slides with diagrams or several columns. This SI tool looks at the
+            whole slide to help keep labels with the right pictures and steps in the right order.
           </p>
         </div>
-        <div className="switch-label">
-          <Switch
-            on={selected.length === deck.slides.length}
-            onClick={() =>
-              setSelected(
-                selected.length === deck.slides.length ? [] : deck.slides.map((s) => s.index)
-              )
-            }
-            label="Apply SI Vision to all slides"
-          >
-            Apply SI Vision to all slides
-          </Switch>
-        </div>
-      </div>
-      <div className="triage-grid">
-        {deck.slides.map((s) => (
-          <article key={s.index} className="triage-card">
-            <button
-              onClick={() => setPreview(s.index - 1)}
-              className="preview-button"
-              aria-label={'Preview source slide ' + s.index}
+        <div className="triage-grid">
+          {deck.slides.map((s) => (
+            <article
+              key={s.index}
+              className={'triage-card' + (selected.includes(s.index) ? ' vision-selected' : '')}
             >
-              <SourceSlide slide={s} deck={deck} mini />
-              <span className="enlarge" aria-hidden="true">
-                <Icon name="expand" size={14} />
-              </span>
-            </button>
-            <div className="triage-card-body">
-              <div className="triage-caption">
-                <span>{displayIndex(s.index)}</span>
-                <h3>{s.titleEn}</h3>
-              </div>
-              <div className="triage-controls">
-                <div className="switch-label">
-                  <Switch
-                    label={'SI Vision on slide ' + s.index}
-                    on={selected.includes(s.index)}
-                    onClick={() => toggle(s.index)}
-                  >
-                    SI Vision
-                  </Switch>
+              <button
+                onClick={() => setPreview(s.index - 1)}
+                className="preview-button"
+                aria-label={'Preview source slide ' + s.index}
+              >
+                <SourceSlide slide={s} deck={deck} mini />
+                <span className="enlarge" aria-hidden="true">
+                  <Icon name="expand" size={14} />
+                </span>
+              </button>
+              <div className="triage-card-body">
+                <div className="triage-caption">
+                  <span>{displayIndex(s.index)}</span>
+                  <h3>{s.titleEn}</h3>
                 </div>
-                {s.vlmRecommended && (
-                  <span className="recommend" tabIndex={0} aria-describedby={'vlm-hint-' + s.index}>
-                    <Icon name="focus" size={13} />
-                    Recommended for SI Vision
-                    <Icon name="info" size={12} />
-                    <span id={'vlm-hint-' + s.index} role="tooltip">
-                      {classifierHint}
+                <div className="triage-controls">
+                  <div className="switch-label">
+                    <Switch
+                      label={'SI Vision on slide ' + s.index}
+                      on={selected.includes(s.index)}
+                      onClick={() => toggle(s.index)}
+                    >
+                      SI Vision
+                    </Switch>
+                  </div>
+                  {s.vlmRecommended && (
+                    <span
+                      className="recommend"
+                      tabIndex={0}
+                      aria-describedby={'vlm-hint-' + s.index}
+                    >
+                      <Icon name="focus" size={13} />
+                      Recommended for SI Vision
+                      <Icon name="info" size={12} />
+                      <span id={'vlm-hint-' + s.index} role="tooltip">
+                        {classifierHint}
+                      </span>
                     </span>
-                  </span>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          </article>
-        ))}
-      </div>
+            </article>
+          ))}
+        </div>
+      </section>
       {preview !== null && (
         <Dialog
           title={'Source preview · Slide ' + (preview + 1) + ' of ' + deck.slides.length}

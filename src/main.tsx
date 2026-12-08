@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { SlidesMark } from './components/Art'
+import { AppShell, type Stage } from './components/AppShell'
 import { Dialog } from './components/Dialog'
 import { Icon, type IconName } from './components/Icon'
 import { Library } from './components/Library'
@@ -12,9 +12,17 @@ import { translationService } from './services/translation'
 import { useDraftSave } from './useDraftSave'
 import type { DeckData, DeckState } from './model'
 import './style.css'
+import './shell.css'
+import './library.css'
+
+function focusImport() {
+  const heading = document.getElementById('import-heading')
+  heading?.focus({ preventScroll: true })
+  heading?.scrollIntoView({ block: 'center' })
+}
 
 function App() {
-  const [stage, setStage] = useState<'library' | 'triage' | 'workspace'>('library'),
+  const [stage, setStage] = useState<Stage>('library'),
     [deck, setDeck] = useState<DeckData | null>(null)
   const [saved, setSaved] = useState<Record<string, DeckState>>({}),
     [selected, setSelected] = useState<number[]>([])
@@ -24,6 +32,7 @@ function App() {
   const timer = useRef<number>()
   const autosave = useDraftSave()
   const previousStage = useRef(stage)
+  const importRequested = useRef(false)
   function toast(s: string) {
     clearTimeout(timer.current)
     setNotice(s)
@@ -31,10 +40,15 @@ function App() {
   }
   useEffect(() => () => clearTimeout(timer.current), [])
   useEffect(() => {
-    if (previousStage.current !== stage)
-      document.getElementById('main-content')?.focus({ preventScroll: true })
+    if (stage === 'library' && importRequested.current) {
+      importRequested.current = false
+      focusImport()
+    } else {
+      if (previousStage.current !== stage)
+        document.getElementById('main-content')?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
     previousStage.current = stage
-    window.scrollTo(0, 0)
     document.title =
       (stage === 'library'
         ? 'Deck library'
@@ -42,6 +56,28 @@ function App() {
           ? 'Slide triage'
           : 'Translation workspace') + ' · Workbench Slides'
   }, [stage])
+  function showLibrary() {
+    if (stage === 'library') {
+      document.getElementById('main-content')?.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    } else {
+      setStage('library')
+    }
+  }
+  function showImport() {
+    if (stage === 'library') {
+      focusImport()
+    } else {
+      importRequested.current = true
+      setStage('library')
+    }
+  }
+  function showTriage() {
+    if (!deck || stage === 'triage') return
+    if (saved[deck.id])
+      setSelected(saved[deck.id].slides.filter((s) => s.vlmApplied).map((s) => s.index))
+    setStage('triage')
+  }
   async function open(source: string | File) {
     const d = await ingestionService.loadDeck(source)
     let previous = saved[d.id]
@@ -116,28 +152,22 @@ function App() {
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
-      <header className="app-header">
-        <div className="header-inner">
-          <button
-            className="brand"
-            aria-label="Workbench Slides deck library"
-            onClick={() => setStage('library')}
-          >
-            <SlidesMark />
-            <span>Workbench <strong>Slides</strong></span>
-          </button>
-          <button className="guide-link" onClick={() => setGuide(true)}>
-            <Icon name="book" size={17} />
-            Workflow guide
-          </button>
-        </div>
-      </header>
+      <AppShell
+        stage={stage}
+        hasDeck={!!deck}
+        hasTranslation={!!deck && !!saved[deck.id]}
+        goLibrary={showLibrary}
+        goImport={showImport}
+        goTriage={showTriage}
+        goEditor={() => setStage('workspace')}
+        openGuide={() => setGuide(true)}
+      />
       {stage === 'library' ? (
         <Library open={open} />
       ) : stage === 'triage' && deck ? (
         <Triage
           deck={deck}
-          back={() => setStage('library')}
+          back={showLibrary}
           selected={selected}
           setSelected={setSelected}
           translate={() => void translate()}
@@ -149,11 +179,8 @@ function App() {
           change={change}
           saveStatus={autosave.status[deck.id] ?? 'pending'}
           retrySave={() => autosave.retry(deck.id)}
-          library={() => setStage('library')}
-          triage={() => {
-            setSelected(saved[deck.id].slides.filter((s) => s.vlmApplied).map((s) => s.index))
-            setStage('triage')
-          }}
+          library={showLibrary}
+          triage={showTriage}
           toast={toast}
         />
       ) : null}
