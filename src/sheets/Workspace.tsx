@@ -631,10 +631,12 @@ export function ReviewWorkspace({
       {modal && (
         <Dialog title="Apply to other identical cells?" onClose={() => propagate(false)}>
           <div className="sheet-propagate">
-            <div lang="zh-CN">{modal.cell.zhText}</div>
-            <p>
-              “{modal.before}” → <strong>“{modal.after}”</strong>
-            </p>
+            <div className="sheet-edit-preview">
+              <p lang="zh-CN">{modal.cell.zhText}</p>
+              <p>
+                “{modal.before}” → <strong>“{modal.after}”</strong>
+              </p>
+            </div>
             <p>
               Found {modal.matches.length} other identical{' '}
               {modal.matches.length === 1 ? 'cell' : 'cells'} ({same} on this sheet,{' '}
