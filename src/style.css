@@ -542,6 +542,11 @@ main:focus {
   margin-top: 5px;
   max-width: 90ch;
 }
+@media (min-width: 851px) {
+  .triage-toolbar p {
+    text-wrap: balance;
+  }
+}
 .switch {
   min-height: 30px;
   display: inline-flex;
