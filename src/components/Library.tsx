@@ -83,7 +83,7 @@ export function Library({ open }: { open: (source: string | File) => Promise<voi
       </div>
       <section className="library-section">
         <div className="section-heading">
-          <h2>Sample decks</h2>
+          <h2>Recent files</h2>
         </div>
         <div className="deck-grid">
           {decks.map((d, i) => (
