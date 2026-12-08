@@ -6,8 +6,11 @@ import './shell.css'
 import './library.css'
 import './workbench.css'
 
+const Docs = lazy(() => import('./docs/DocsApp'))
 const Slides = lazy(() => import('./SlidesApp'))
 const Sheets = lazy(() => import('./sheets/SheetsApp'))
+
+const products = { docs: Docs, slides: Slides, sheets: Sheets }
 
 function App() {
   const [{ hash, visit }, setLocation] = useState(() => ({ hash: window.location.hash, visit: 0 }))
@@ -18,7 +21,7 @@ function App() {
     return () => window.removeEventListener('hashchange', navigate)
   }, [])
   const upload = useRef<{ route: string; file: File }>()
-  const route = /^#\/(slides|sheets)(?:\/([a-z0-9-]+))?\/?$/i.exec(hash)
+  const route = /^#\/(docs|slides|sheets)(?:\/([a-z0-9-]+))?\/?$/i.exec(hash)
   const onHome = () => {
     window.location.hash = '/'
   }
@@ -31,7 +34,7 @@ function App() {
     upload.current = undefined
     return <Workbench launch={launch} />
   }
-  const ProductApp = route[1].toLowerCase() === 'sheets' ? Sheets : Slides
+  const ProductApp = products[route[1].toLowerCase() as Product]
   const initialSource = upload.current?.route === hash ? upload.current.file : route[2]
   return (
     <Suspense

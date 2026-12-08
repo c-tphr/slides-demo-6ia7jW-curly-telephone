@@ -630,8 +630,8 @@ export function ReviewWorkspace({
       </div>
       {modal && (
         <Dialog title="Apply to other identical cells?" onClose={() => propagate(false)}>
-          <div className="sheet-propagate">
-            <div className="sheet-edit-preview">
+          <div className="segment-propagate">
+            <div className="segment-edit-preview">
               <p lang="zh-CN">{modal.cell.zhText}</p>
               <p>
                 “{modal.before}” → <strong>“{modal.after}”</strong>

@@ -55,6 +55,27 @@ export function LanguagePair() {
   )
 }
 
+const toolsByProduct = {
+  Slides: {
+    library: 'Go to deck library',
+    open: 'Open a presentation',
+    review: 'Review source slides',
+    icon: 'deck',
+  },
+  Sheets: {
+    library: 'Go to workbook library',
+    open: 'Open a workbook',
+    review: 'Review source sheets',
+    icon: 'sheet',
+  },
+  Docs: {
+    library: 'Go to document library',
+    open: 'Open a document',
+    review: 'Review source pages',
+    icon: 'file',
+  },
+} as const
+
 export function AppShell({
   product = 'Slides',
   onHome,
@@ -67,7 +88,7 @@ export function AppShell({
   goEditor,
   openGuide,
 }: {
-  product?: 'Slides' | 'Sheets'
+  product?: keyof typeof toolsByProduct
   onHome?: () => void
   stage: Stage
   hasDeck: boolean
@@ -78,6 +99,7 @@ export function AppShell({
   goEditor: () => void
   openGuide: () => void
 }) {
+  const tools = toolsByProduct[product]
   return (
     <>
       <header className="app-header">
@@ -94,21 +116,17 @@ export function AppShell({
       </header>
       <nav className="app-rail" aria-label="Main navigation">
         <RailButton
-          label={product === 'Slides' ? 'Go to deck library' : 'Go to workbook library'}
+          label={tools.library}
           icon="grid"
           active={stage === 'library'}
           onClick={goLibrary}
         />
-        <RailButton
-          label={product === 'Slides' ? 'Open a presentation' : 'Open a workbook'}
-          icon="upload"
-          onClick={goImport}
-        />
+        <RailButton label={tools.open} icon="upload" onClick={goImport} />
         {hasDeck && (
           <div className="rail-deck-tools">
             <RailButton
-              label={product === 'Slides' ? 'Review source slides' : 'Review source sheets'}
-              icon={product === 'Slides' ? 'deck' : 'sheet'}
+              label={tools.review}
+              icon={tools.icon}
               active={stage === 'triage'}
               onClick={goTriage}
             />

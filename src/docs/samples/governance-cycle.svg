@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="200" viewBox="0 0 560 200" role="img" aria-labelledby="cycle-title">
+  <title id="cycle-title">数据安全治理实施周期</title>
+  <defs>
+    <marker id="cycle-arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 7 3.5 0 7z" fill="#567083"/>
+    </marker>
+  </defs>
+  <rect x=".5" y=".5" width="559" height="199" rx="8" fill="#f6f9fa" stroke="#ccd9de"/>
+  <g font-family="PingFang SC, Microsoft YaHei, Noto Sans CJK SC, Workbench Figure SC, sans-serif">
+    <text x="22" y="32" font-size="15" font-weight="700" fill="#173048">数据安全治理实施周期</text>
+    <path d="M22 45h516" stroke="#d4e0e5"/>
+    <g fill="#e7f3f4" stroke="#a3c3ca">
+      <rect x="24" y="67" width="108" height="64" rx="5"/>
+      <rect x="159" y="67" width="108" height="64" rx="5"/>
+      <rect x="294" y="67" width="108" height="64" rx="5"/>
+      <rect x="429" y="67" width="108" height="64" rx="5"/>
+    </g>
+    <g fill="none" stroke="#567083" stroke-width="1.4" marker-end="url(#cycle-arrow)">
+      <path d="M134 99h22"/>
+      <path d="M269 99h22"/>
+      <path d="M404 99h22"/>
+      <path d="M483 133v35H78v-34"/>
+    </g>
+    <g text-anchor="middle">
+      <g font-size="13" font-weight="700" fill="#173048">
+        <text x="78" y="95">资产盘点</text>
+        <text x="213" y="95">分类分级</text>
+        <text x="348" y="95">控制核验</text>
+        <text x="483" y="95">整改复核</text>
+      </g>
+      <g font-size="10" fill="#476579">
+        <text x="78" y="112">核对台账</text>
+        <text x="213" y="112">确认保护等级</text>
+        <text x="348" y="112">归集证据</text>
+        <text x="483" y="112">验证整改效果</text>
+      </g>
+      <rect x="225" y="159" width="110" height="18" rx="3" fill="#f6f9fa"/>
+      <text x="280" y="172" font-size="11" fill="#476579">更新台账与控制措施</text>
+    </g>
+  </g>
+</svg>

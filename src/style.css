@@ -1319,6 +1319,53 @@ main:focus {
   padding: 12px 20px;
   border-top: 1px solid var(--border);
 }
+.dialog:has(> .segment-propagate) {
+  --dialog-inset: clamp(14px, 4vw, 20px);
+}
+.dialog:has(> .segment-propagate) > * {
+  padding-inline: var(--dialog-inset);
+}
+.segment-propagate {
+  display: grid;
+  gap: 16px;
+  padding-block: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.segment-edit-preview {
+  display: grid;
+  gap: 4px;
+}
+.segment-edit-preview [lang='zh-CN'] {
+  font-size: 17px;
+  font-weight: 600;
+}
+.segment-propagate label {
+  display: inline-flex;
+  justify-self: start;
+  gap: 8px;
+  align-items: center;
+  min-height: 24px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.segment-propagate input {
+  accent-color: var(--primary);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+}
+.segment-propagate + .dialog-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 380px) {
+  .segment-propagate + .dialog-actions .button {
+    width: 100%;
+  }
+}
 .guide-rows,
 .progress-body {
   padding: 20px;

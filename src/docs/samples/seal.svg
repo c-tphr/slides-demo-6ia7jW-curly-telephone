@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192" role="img" aria-labelledby="seal-title">
+  <title id="seal-title">澄港市工业和信息化局公章（示意）</title>
+  <defs>
+    <path id="seal-name-arc" d="M48 140a65 65 0 1 1 96 0"/>
+  </defs>
+  <g fill="#ad3026" transform="rotate(-8 96 96)">
+    <circle cx="96" cy="96" r="84" fill="none" stroke="#ad3026" stroke-width="4.5"/>
+    <circle cx="96" cy="96" r="79.5" fill="none" stroke="#ad3026" stroke-width=".7" opacity=".5"/>
+    <text font-family="Songti SC, SimSun, Noto Serif CJK SC, Workbench Figure SC, serif" font-size="19.5" font-weight="700" letter-spacing="1.25">
+      <textPath href="#seal-name-arc" startOffset="50%" text-anchor="middle">澄港市工业和信息化局</textPath>
+    </text>
+    <path d="m96 67 6.9 21.4h22.5l-18.2 13.2 7 21.4L96 109.8 77.8 123l7-21.4-18.2-13.2h22.5z"/>
+    <text x="96" y="147" font-family="Songti SC, SimSun, Noto Serif CJK SC, Workbench Figure SC, serif" font-size="16" font-weight="700" text-anchor="middle" letter-spacing="3">公章</text>
+  </g>
+</svg>

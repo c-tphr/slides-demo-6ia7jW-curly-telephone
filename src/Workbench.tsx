@@ -3,11 +3,16 @@ import { LanguagePair, SkipLink } from './components/AppShell'
 import { SlidesMark } from './components/Art'
 import { Icon } from './components/Icon'
 
-export type Product = 'slides' | 'sheets'
+export type Product = 'slides' | 'sheets' | 'docs'
 type Launch = (product: Product, id: string, file?: File) => void
 
 async function findSource(value: string | File) {
   if (typeof value !== 'string') {
+    if (/\.(docx|pdf)$/i.test(value.name)) {
+      const { docIngestionService } = await import('./docs/services')
+      const doc = await docIngestionService.loadDocument(value)
+      return { product: 'docs' as const, id: doc.id }
+    }
     if (/\.xlsx$/i.test(value.name)) {
       const { workbooks } = await import('./sheets/fixtures')
       return { product: 'sheets' as const, id: workbooks[0].id }
@@ -16,15 +21,17 @@ async function findSource(value: string | File) {
       const { decks } = await import('./data')
       return { product: 'slides' as const, id: decks[0].id }
     }
-    throw new Error('Choose an Excel workbook (.xlsx) or a PowerPoint presentation (.pptx).')
+    throw new Error('Choose a Word (.docx), PDF (.pdf), Excel (.xlsx), or PowerPoint (.pptx) file.')
   }
 
   const id = value.trim().toLowerCase()
   if (!id) throw new Error('Enter a source ID.')
-  const [{ decks }, { workbooks }] = await Promise.all([
+  const [{ decks }, { workbooks }, { documents }] = await Promise.all([
     import('./data'),
     import('./sheets/fixtures'),
+    import('./docs/fixtures'),
   ])
+  if (documents.some((doc) => doc.id === id)) return { product: 'docs' as const, id }
   if (workbooks.some((book) => book.id === id)) return { product: 'sheets' as const, id }
   if (decks.some((deck) => deck.id === id)) return { product: 'slides' as const, id }
   throw new Error(
@@ -80,7 +87,7 @@ export function Workbench({ launch }: { launch: Launch }) {
       </header>
       <main id="main-content" tabIndex={-1} className="launch-main">
         <h1>Open a file</h1>
-        <p className="launch-intro">Translate an Excel workbook or a PowerPoint presentation.</p>
+        <p className="launch-intro">Translate a document, workbook, or presentation.</p>
         <div className="launch-panel">
           <form className="launch-form" onSubmit={submit}>
             <label htmlFor="source-id">Source ID</label>
@@ -138,14 +145,14 @@ export function Workbench({ launch }: { launch: Launch }) {
                   browse files
                 </button>
               </p>
-              <small>.xlsx or .pptx · Opens a sample of the same type</small>
+              <small>.docx, .pdf, .xlsx, .pptx · Opens a sample of the same type</small>
             </div>
             <input
               ref={picker}
               type="file"
-              accept=".xlsx,.pptx"
+              accept=".docx,.pdf,.xlsx,.pptx"
               hidden
-              aria-label="Upload an Excel or PowerPoint file"
+              aria-label="Upload a Word, PDF, Excel, or PowerPoint file"
               onChange={(event) => {
                 const file = event.target.files?.[0]
                 if (file) void open(file)
@@ -160,6 +167,11 @@ export function Workbench({ launch }: { launch: Launch }) {
           )}
         </div>
         <nav className="launch-libraries" aria-label="Sample file libraries">
+          <a href="#/docs">
+            <Icon name="file" size={19} />
+            Document library
+            <Icon name="right" size={14} />
+          </a>
           <a href="#/sheets">
             <Icon name="sheet" size={19} />
             Workbook library

@@ -49,8 +49,7 @@
   align-items: baseline;
   gap: 7px;
 }
-.sheet-select input,
-.sheet-propagate input {
+.sheet-select input {
   accent-color: var(--primary);
 }
 .sheet-card-caption {
@@ -672,52 +671,6 @@
   font-size: 11px;
   gap: 6px;
   margin-top: 8px;
-}
-.dialog:has(> .sheet-propagate) {
-  --dialog-inset: clamp(14px, 4vw, 20px);
-}
-.dialog:has(> .sheet-propagate) > * {
-  padding-inline: var(--dialog-inset);
-}
-.sheet-propagate {
-  display: grid;
-  gap: 16px;
-  padding-block: 20px;
-  font-size: 14px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.sheet-edit-preview {
-  display: grid;
-  gap: 4px;
-}
-.sheet-edit-preview [lang='zh-CN'] {
-  font-size: 17px;
-  font-weight: 600;
-}
-.sheet-propagate label {
-  display: inline-flex;
-  justify-self: start;
-  gap: 8px;
-  align-items: center;
-  min-height: 24px;
-  font-size: 13px;
-  cursor: pointer;
-}
-.sheet-propagate input {
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  flex-shrink: 0;
-}
-.sheet-propagate + .dialog-actions {
-  flex-wrap: wrap;
-  gap: 8px;
-}
-@media (max-width: 380px) {
-  .sheet-propagate + .dialog-actions .button {
-    width: 100%;
-  }
 }
 .sheet-drawer .dialog.wide {
   margin: 0 0 0 auto;
