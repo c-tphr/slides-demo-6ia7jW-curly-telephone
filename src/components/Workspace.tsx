@@ -397,25 +397,21 @@ export function Workspace({ deck, change, library, triage, toast }: Props) {
               )}
             </section>
           )}
-          <div className="work-navigation">
-            <button className="button compact" disabled={!i} onClick={() => idx(i - 1)}>
-              <Icon name="left" size={15} />
-              Previous
-            </button>
-            <span>
-              Slide {i + 1} of {total}
-            </span>
-            <button
-              className="button compact"
-              disabled={i === total - 1}
-              onClick={() => idx(i + 1)}
-            >
-              Next
-              <Icon name="right" size={15} />
-            </button>
-          </div>
         </div>
       </div>
+      <nav className="work-navigation" aria-label="Slide navigation">
+        <button className="button compact" disabled={!i} onClick={() => idx(i - 1)}>
+          <Icon name="left" size={15} />
+          Previous
+        </button>
+        <span>
+          Slide {i + 1} of {total}
+        </span>
+        <button className="button compact" disabled={i === total - 1} onClick={() => idx(i + 1)}>
+          Next
+          <Icon name="right" size={15} />
+        </button>
+      </nav>
       {dialog === 'markdown' && (
         <Dialog title="Inspect Markdown" wide onClose={() => setDialog(null)}>
           <div className="markdown-info">
