@@ -66,7 +66,7 @@ export function Triage({
             <Icon name="arrow" size={15} />
           </button>
           <p className="triage-summary" aria-live="polite">
-            {selected.length} of {deck.slides.length} slides selected for VLM
+            {selected.length} of {deck.slides.length} slides selected for SI Vision
           </p>
         </div>
       </div>
@@ -76,7 +76,7 @@ export function Triage({
             Source slides <span>({deck.slides.length})</span>
           </h2>
           <p>
-            Turn on VLM for slides with diagrams or several columns. This AI tool looks at the whole
+            Turn on SI Vision for slides with diagrams or several columns. This AI tool looks at the whole
             slide to help keep labels with the right pictures and steps in the right order.
           </p>
         </div>
@@ -88,9 +88,9 @@ export function Triage({
                 selected.length === deck.slides.length ? [] : deck.slides.map((s) => s.index)
               )
             }
-            label="Apply VLM to all slides"
+            label="Apply SI Vision to all slides"
           >
-            Apply VLM to all slides
+            Apply SI Vision to all slides
           </Switch>
         </div>
       </div>
@@ -115,17 +115,17 @@ export function Triage({
               <div className="triage-controls">
                 <div className="switch-label">
                   <Switch
-                    label={'VLM pass on slide ' + s.index}
+                    label={'SI Vision on slide ' + s.index}
                     on={selected.includes(s.index)}
                     onClick={() => toggle(s.index)}
                   >
-                    VLM pass
+                    SI Vision
                   </Switch>
                 </div>
                 {s.vlmRecommended && (
                   <span className="recommend" tabIndex={0} aria-describedby={'vlm-hint-' + s.index}>
                     <Icon name="focus" size={13} />
-                    Recommended for VLM
+                    Recommended for SI Vision
                     <Icon name="info" size={12} />
                     <span id={'vlm-hint-' + s.index} role="tooltip">
                       {classifierHint}
@@ -173,7 +173,7 @@ export function Triage({
 export function Progress({ count, stage }: { count: number; stage: number }) {
   const steps = [
     'Extracting slide structure',
-    'Running VLM pass on ' + count + ' selected slides',
+    'Running SI Vision on ' + count + ' selected slides',
     'Translating to semantic English',
     'Running deterministic coverage checks',
   ]

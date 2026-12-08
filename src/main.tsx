@@ -98,7 +98,7 @@ function App() {
     [
       'focus',
       'Inspect the source',
-      'Preview the Chinese slides. For slides with several columns or diagrams, turn on VLM to help keep related text and pictures together in English.',
+      'Preview the Chinese slides. For slides with several columns or diagrams, turn on SI Vision to help keep related text and pictures together in English.',
     ],
     [
       'edit',

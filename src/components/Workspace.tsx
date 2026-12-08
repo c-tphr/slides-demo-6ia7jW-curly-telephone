@@ -101,7 +101,7 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
     setTimeout(() => setRunning(false), 420)
     toast(
       on
-        ? 'VLM layout pass applied to slide ' + slide.index + '.'
+        ? 'SI Vision applied to slide ' + slide.index + '.'
         : 'Standard reading order restored on slide ' + slide.index + '.'
     )
   }
@@ -250,7 +250,7 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
                   aria-description={
                     [
                       s.dropAlerts.some((a) => a.status === 'unresolved') && 'Unreviewed omission',
-                      s.vlmApplied && 'VLM applied',
+                      s.vlmApplied && 'SI Vision applied',
                       (s.speakerNotes.zh || s.speakerNotes.en) && 'Speaker notes',
                     ]
                       .filter(Boolean)
@@ -274,8 +274,8 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
                         </span>
                       )}
                       {s.vlmApplied && (
-                        <span className="vlm-icon" title="VLM applied">
-                          VLM
+                        <span className="vlm-icon" title="SI Vision applied">
+                          SI Vision
                         </span>
                       )}
                       {(s.speakerNotes.zh || s.speakerNotes.en) && (
@@ -314,7 +314,7 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
                 onClick={() => vlm(true)}
               >
                 <Icon name="focus" size={15} />
-                {running ? 'Applying…' : slide.vlmApplied ? 'Re-run VLM' : 'Run VLM on slide'}
+                {running ? 'Applying…' : slide.vlmApplied ? 'Re-run SI Vision' : 'Run SI Vision on slide'}
               </button>
             </div>
           </div>
@@ -345,7 +345,7 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
               <div className="pane-foot">
                 <Icon name="edit" size={13} />
                 Click text to edit
-                {slide.vlmApplied && <span className="vlm-state">VLM applied</span>}
+                {slide.vlmApplied && <span className="vlm-state">SI Vision applied</span>}
               </div>
             </section>
           </div>
