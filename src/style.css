@@ -540,7 +540,7 @@ main:focus {
 }
 .triage-toolbar p {
   margin-top: 5px;
-  max-width: 68ch;
+  max-width: 90ch;
 }
 .switch {
   min-height: 30px;

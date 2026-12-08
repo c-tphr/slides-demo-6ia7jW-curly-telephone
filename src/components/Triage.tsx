@@ -76,7 +76,7 @@ export function Triage({
             Source slides <span>({deck.slides.length})</span>
           </h2>
           <p>
-            Turn on SI Vision for slides with diagrams or several columns. This AI tool looks at the whole
+            Turn on SI Vision for slides with diagrams or several columns. This SI tool looks at the whole
             slide to help keep labels with the right pictures and steps in the right order.
           </p>
         </div>

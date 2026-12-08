@@ -433,7 +433,7 @@ const technology: DeckData = {
   theme: 'technology',
   category: 'Technology',
   titleZh: '智能客服多代理工作流',
-  titleEn: 'AI Agent Workflow & Metrics',
+  titleEn: 'SI Agent Workflow & Metrics',
   description: 'Editable flowcharts, service metrics, and visual reconstruction.',
   slides: [
     new Slide(1, ['智能客服\n多代理工作流', 'Multi-agent Customer Support Workflow'], true)
