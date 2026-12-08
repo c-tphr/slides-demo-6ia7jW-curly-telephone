@@ -20,16 +20,18 @@
     system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC',
     sans-serif;
   --serif: Georgia, 'Times New Roman', serif;
-  --ink: #252936;
-  --faded: #586171;
-  --border: #dce0e8;
-  --paper: #f3f6f8;
-  --primary: #85cef6;
-  --primary-hover: #64bcef;
-  --on-primary: #113d58;
-  --accent-ink: #126795;
-  --accent-edge: #327da9;
-  --active-tint: #e5f5ff;
+  --ink: #1e3442;
+  --faded: #526774;
+  --border: #d5e1e7;
+  --paper: #f1f5f8;
+  --primary: #326c8d;
+  --primary-hover: #285a77;
+  --on-primary: #fff;
+  --selection: #d7eaf4;
+  --selection-ink: #204d67;
+  --accent-ink: #285e7c;
+  --accent-edge: #477994;
+  --active-tint: #e8f4fa;
   --surface: #fff;
   --warning-ink: #805023;
   --warning-tint: #fff4e2;
@@ -84,8 +86,8 @@ main:focus {
   outline: none;
 }
 ::selection {
-  background: #c6eaff;
-  color: var(--on-primary);
+  background: var(--selection);
+  color: var(--selection-ink);
 }
 .icon {
   flex-shrink: 0;
@@ -149,12 +151,12 @@ main:focus {
   background: #f2f4fa;
 }
 .button.primary {
-  border-color: var(--accent-edge);
+  border-color: var(--primary);
   background: var(--primary);
   color: var(--on-primary);
 }
 .button.primary:hover:not(:disabled) {
-  border-color: var(--accent-ink);
+  border-color: var(--primary-hover);
   background: var(--primary-hover);
 }
 .button-row,
@@ -184,7 +186,7 @@ main:focus {
   text-underline-offset: 3px;
 }
 .text-button:hover {
-  color: var(--on-primary);
+  color: var(--selection-ink);
 }
 .form-error {
   margin-block: 6px;
@@ -370,7 +372,7 @@ main:focus {
 .preview-button:hover,
 .preview-button:focus-visible {
   border-color: var(--accent-edge);
-  background: #f1f9fd;
+  background: var(--active-tint);
 }
 .vision-selected .preview-button {
   border-color: var(--accent-edge);
@@ -675,13 +677,13 @@ main:focus {
   min-width: 1em;
 }
 .editable:hover {
-  background: #409dd915;
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
 }
 .linked,
 .editable:focus {
   outline: 2px solid var(--accent-edge) !important;
   outline-offset: 0;
-  background-color: #409dd927 !important;
+  background-color: color-mix(in srgb, var(--primary) 15%, transparent) !important;
 }
 .editable:focus {
   box-shadow: 0 0 0 1px #fff inset;

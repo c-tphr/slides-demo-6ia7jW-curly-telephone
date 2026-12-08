@@ -85,8 +85,8 @@
   color: var(--accent-ink);
 }
 .app-rail button[aria-current='page'] {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--selection);
+  color: var(--selection-ink);
 }
 .rail-tooltip {
   display: none;
