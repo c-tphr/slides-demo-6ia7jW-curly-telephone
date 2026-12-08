@@ -5,6 +5,7 @@ const paths = {
   left: 'm14 6-6 6 6 6',
   right: 'm9 6 6 6-6 6',
   deck: 'M4 4h16v12H4zM2 19h16',
+  sheet: 'M3 4h18v16H3zM3 9h18M3 14h18M9 9v11',
   layers: 'm3 8 9-5 9 5-9 5zm0 5 9 5 9-5m-18 5 9 5 9-5',
   layout: 'M3 4h18v16H3zM9 4v16',
   panel: 'M3 4h18v16H3zM9 4v16m5-10-2 2 2 2',

@@ -29,7 +29,35 @@ function RailButton({
   )
 }
 
+export function SkipLink() {
+  return (
+    <a
+      className="skip-link"
+      href="#main-content"
+      onClick={(event) => {
+        event.preventDefault()
+        document.getElementById('main-content')?.focus()
+      }}
+    >
+      Skip to content
+    </a>
+  )
+}
+
+export function LanguagePair() {
+  return (
+    <div className="language-pair" aria-label="Chinese to English">
+      <Icon name="translate" size={16} />
+      <span>Chinese</span>
+      <Icon name="arrow" size={13} />
+      <span>English</span>
+    </div>
+  )
+}
+
 export function AppShell({
+  product = 'Slides',
+  onHome,
   stage,
   hasDeck,
   hasTranslation,
@@ -39,6 +67,8 @@ export function AppShell({
   goEditor,
   openGuide,
 }: {
+  product?: 'Slides' | 'Sheets'
+  onHome?: () => void
   stage: Stage
   hasDeck: boolean
   hasTranslation: boolean
@@ -51,35 +81,34 @@ export function AppShell({
   return (
     <>
       <header className="app-header">
-        <button className="brand" aria-label="Workbench Slides deck library" onClick={goLibrary}>
+        <button className="brand" aria-label="Workbench home" onClick={onHome ?? goLibrary}>
           <SlidesMark />
           <span>
-            Workbench <strong>Slides</strong>
+            Workbench <strong>{product}</strong>
           </span>
         </button>
-        <div className="language-pair" aria-label="Chinese to English">
-          <Icon name="translate" size={16} />
-          <span>Chinese</span>
-          <Icon name="arrow" size={13} />
-          <span>English</span>
-        </div>
+        <LanguagePair />
         <button className="mobile-guide" aria-label="Workflow guide" onClick={openGuide}>
           <Icon name="book" size={17} />
         </button>
       </header>
       <nav className="app-rail" aria-label="Main navigation">
         <RailButton
-          label="Go to deck library"
+          label={product === 'Slides' ? 'Go to deck library' : 'Go to workbook library'}
           icon="grid"
           active={stage === 'library'}
           onClick={goLibrary}
         />
-        <RailButton label="Open a presentation" icon="upload" onClick={goImport} />
+        <RailButton
+          label={product === 'Slides' ? 'Open a presentation' : 'Open a workbook'}
+          icon="upload"
+          onClick={goImport}
+        />
         {hasDeck && (
           <div className="rail-deck-tools">
             <RailButton
-              label="Review source slides"
-              icon="deck"
+              label={product === 'Slides' ? 'Review source slides' : 'Review source sheets'}
+              icon={product === 'Slides' ? 'deck' : 'sheet'}
               active={stage === 'triage'}
               onClick={goTriage}
             />

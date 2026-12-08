@@ -6,6 +6,7 @@ import { DiagramEditor, Editable, SourceSlide, TargetSlide, type FocusLinks } fr
 import { Icon } from './Icon'
 import { Switch } from './Triage'
 import { Dialog } from './Dialog'
+import { SaveIndicator } from './SaveIndicator'
 import type { SaveStatus } from '../useDraftSave'
 
 type Props = {
@@ -17,13 +18,6 @@ type Props = {
   triage: () => void
   toast: (s: string) => void
 }
-const saveLabels: Record<SaveStatus, string> = {
-  pending: 'Saving changes…',
-  saved: 'Saved in this browser',
-  failed: 'Changes pending',
-  conflict: 'Unsaved · Updated in another tab',
-}
-
 export function Workspace({ deck, change, saveStatus, retrySave, library, triage, toast }: Props) {
   const [i, setI] = useState(0),
     [rail, setRail] = useState(true),
@@ -176,27 +170,7 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
                 No speaker notes
               </span>
             )}
-            <span className={'status-pill save-status ' + saveStatus}>
-              <Icon
-                name={saveStatus === 'saved' ? 'check' : saveStatus === 'pending' ? 'sync' : 'warn'}
-                size={14}
-              />
-              <span
-                role="status"
-                title={
-                  saveStatus === 'conflict'
-                    ? 'Export your edits before refreshing to open the newer draft.'
-                    : undefined
-                }
-              >
-                {saveLabels[saveStatus]}
-              </span>
-              {saveStatus === 'failed' && (
-                <button className="text-button" onClick={retrySave}>
-                  Retry save
-                </button>
-              )}
-            </span>
+            <SaveIndicator saveStatus={saveStatus} retrySave={retrySave} />
           </div>
         </div>
       </div>

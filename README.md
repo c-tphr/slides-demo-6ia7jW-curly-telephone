@@ -1,10 +1,12 @@
-# Workbench Slides
+# Workbench
 
-Workbench Slides is a static Chinese-to-English slide translation and post-editing workspace. Its three sample decks contain 14 paired slides. Source elements retain stable shape IDs so a linguist can trace each English block back to its Chinese source. The app automatically saves edits, layout choices, coverage decisions, diagrams, and notes in this browser. Reopen the same deck to resume. If browser storage is unavailable, the workspace shows pending changes and offers a retry. You can still export your work.
+Workbench opens Chinese-to-English spreadsheet and presentation translation workspaces. Enter a source UUID, choose an Excel or PowerPoint file, or browse either library. File uploads open a demonstration workbook or deck of the same type. Parsing, translation, SI Vision and the exchange rate use local fixtures.
+
+Workbench Slides is the presentation editor. Its three sample decks contain 14 paired slides. Source elements retain stable shape IDs so a linguist can trace each English block back to its Chinese source. The app automatically saves edits, layout choices, coverage decisions, diagrams, and notes in this browser. Reopen the same deck to resume. If browser storage is unavailable, the workspace shows pending changes and offers a retry. You can still export your work.
 
 ## Offline build
 
-Use Node.js 20.19+ (Node 22 LTS recommended) with npm 10 or 11. From the repository root, run:
+Verified on Linux x64 with Node.js 24.22.3 and npm 11.19.1. Use Node.js 20.19+ (Node 22 LTS recommended) with npm 10 or 11. From the repository root, run:
 
 ```sh
 npm ci --offline --cache ./vendor/npm-cache && npm run build
@@ -18,18 +20,29 @@ The production site is in `dist/`. Run `npm run preview` and open the local URL 
 - The supported offline build targets are Linux x64, macOS arm64, and Windows x64. The cache includes the matching esbuild and Rollup optional native packages, including Linux GNU/musl and the macOS file watcher. Other target architectures need their matching tarballs before disconnecting.
 - `.npmrc` directs installs to the project cache in offline mode, disables registry audit, funding, and update checks, and suppresses dependency installation scripts. esbuild resolves the executable from the locked optional native package.
 - Mermaid 10.9.4 is committed as its complete upstream browser bundle in `vendor/mermaid/`. Its MIT license is alongside the script. The bundle is loaded locally when a diagram is rendered. Its SHA-256 is `1360dfc1fbdbf83466b8c49c778c17a23bbb15718c176356a7f4d2c95c54da07`.
+- Excel export loads ExcelJS 4.4.0 in the browser on demand. Each download is a freshly generated static workbook with the selected sheets, current edits, styling and visuals. Its [MIT license](public/licenses/exceljs.txt) is included.
 - PowerPoint export dynamically imports the browser-compatible ES distribution of PptxGenJS 4.0.1. All charts, diagram assets, icons, and slide previews are local.
 - The interface bundles Noto Sans Latin (`@fontsource-variable/noto-sans` 5.3.1) and a Noto Sans CJK SC 2.004 subset covering the prototype’s Chinese text. Other characters use installed fonts. Both font files are in `src/fonts/`, with their [SIL Open Font License](public/licenses/noto-sans.txt).
 
 ## Publish on GitHub Pages
 
-1. In the repository, open **Settings → Pages → Build and deployment** and choose **GitHub Actions** as the source.
-2. Open **Actions → Deploy Workbench Slides to GitHub Pages → Run workflow**, select `main`, and start the deployment.
-3. Open the environment URL from the successful deployment. A project site runs under `https://OWNER.github.io/REPOSITORY/`.
+This repository serves the root of the `gh-pages` branch. Build from `main`, publish the contents of `dist/` and keep `.nojekyll` in the publishing branch. For repositories configured to use GitHub Actions as the Pages source, the **Deploy Workbench to GitHub Pages** workflow builds the same artifact on manual dispatch.
 
-The workflow uploads `dist/`. GitHub manages the Actions runner and deployment separately from the offline application build. For another static host, copy the contents of `dist/` into any directory. Vite emits relative asset URLs and screen transitions use React state, so refreshing the project subpath returns to the library.
+Vite emits relative URLs. The landing page is at `/`, the workbook library at `/#/sheets`, and the deck library at `/#/slides`. Appending a sample UUID to a library route opens its source for review. These links also work under a GitHub Pages project subpath.
 
-## Try the three workflows
+## Try Workbench Sheets
+
+| Workbook | Source ID | What to try |
+| --- | --- | --- |
+| East China Quarterly Budget & Expense Tracker | `67ad2026-0001-4000-8000-000000000001` | Turn on USD conversion, review the cost-center mismatch, edit a repeated approval status, and include hidden claims or the code lookup tab. |
+| Supplier Onboarding & Compliance Evaluation Form | `67ad2026-0002-4000-8000-000000000002` | Compare the form before and after SI Vision. Restore the omitted ISO 9001 footnote and inspect how the merged form becomes Markdown sections. |
+| South China Logistics Fulfillment Analytics | `67ad2026-0003-4000-8000-000000000003` | Edit the delay-and-cost chart summary and compare it with the Chinese chart. Switch to the warehouse table to edit chart labels. |
+
+Workbench Sheets saves the workbook options, edits and review decisions in this browser. Reopen the same workbook to resume.
+
+Choose sheets during triage, then select **Translate workbook**. Both panes track the same cell as you scroll. Edit English cells, chart labels or comments, and resolve amber review items in context. The optional currency conversion uses a fixed December 8, 2026 rate of USD 0.1500 per CNY. It accounts for both yuan and ten-thousand-yuan units and keeps the Chinese source intact. **Inspect Markdown**, **Copy Clean Markdown** and **Download .xlsx** use the current edit state.
+
+## Try Workbench Slides
 
 | Sample                                         | What to try                                                                                                                                                                                                                                         |
 | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -51,5 +64,7 @@ Use the thumbnail rail, pane arrows, or keyboard arrows to navigate both slides 
 | `src/services/diagrams.ts`, `src/assets.ts` | Local Mermaid rendering and the original Chinese SVG visuals.                                                                                                                                                                                                                |
 | `src/services/export.ts`                    | `exportService.toMarkdown(deckState)` returns semantic Markdown. `exportService.toPptx(deckState)` creates a fresh wide-format presentation with editable text, tables, and notes. Original and reconstructed visuals are rasterized to PNG in the browser before embedding. |
 | `src/components/`                           | Library, triage, linked slide panes, editor, notes tray, and export controls.                                                                                                                                                                                                |
+
+Sheets keeps its typed fixtures, mock ingestion and translation, FX conversion, deterministic checks and export services in `src/sheets/`. Its Markdown and Excel serializers both read the same workbook state.
 
 A production parser or translation service can implement the same interfaces. Keep long-lived service credentials on a server behind a CORS-enabled API. Pages serves the public client bundle.

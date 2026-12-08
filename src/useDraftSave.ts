@@ -1,28 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { DeckState } from './model'
-import { writeDraft } from './services/drafts'
 
 export type SaveStatus = 'pending' | 'saved' | 'failed' | 'conflict'
 
-export function useDraftSave() {
+export function useDraftSave<T>(writeDraft: (value: T) => 'saved' | 'conflict') {
   const [status, setStatus] = useState<Record<string, SaveStatus>>({})
-  const pending = useRef(new Map<string, DeckState>())
+  const pending = useRef(new Map<string, T>())
   const timers = useRef(new Map<string, number>())
 
-  const flush = useCallback((id: string) => {
-    const deck = pending.current.get(id)
-    if (!deck) return
-    clearTimeout(timers.current.get(id))
-    timers.current.delete(id)
-    let result: SaveStatus
-    try {
-      result = writeDraft(deck)
-      if (result === 'saved') pending.current.delete(id)
-    } catch {
-      result = 'failed'
-    }
-    setStatus((previous) => ({ ...previous, [id]: result }))
-  }, [])
+  const flush = useCallback(
+    (id: string) => {
+      const value = pending.current.get(id)
+      if (value === undefined) return
+      clearTimeout(timers.current.get(id))
+      timers.current.delete(id)
+      let result: SaveStatus
+      try {
+        result = writeDraft(value)
+        if (result === 'saved') pending.current.delete(id)
+      } catch {
+        result = 'failed'
+      }
+      setStatus((previous) => ({ ...previous, [id]: result }))
+    },
+    [writeDraft]
+  )
 
   useEffect(() => {
     const flushAll = () => {
@@ -40,15 +41,15 @@ export function useDraftSave() {
     }
   }, [flush])
 
-  function queue(deck: DeckState) {
-    pending.current.set(deck.id, deck)
-    clearTimeout(timers.current.get(deck.id))
+  function queue(id: string, value: T) {
+    pending.current.set(id, value)
+    clearTimeout(timers.current.get(id))
     setStatus((previous) =>
-      previous[deck.id] === 'pending' ? previous : { ...previous, [deck.id]: 'pending' }
+      previous[id] === 'pending' ? previous : { ...previous, [id]: 'pending' }
     )
     timers.current.set(
-      deck.id,
-      window.setTimeout(() => flush(deck.id), 250)
+      id,
+      window.setTimeout(() => flush(id), 250)
     )
   }
 

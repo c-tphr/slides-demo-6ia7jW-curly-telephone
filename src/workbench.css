@@ -1,0 +1,131 @@
+#root:has(.workbench-home) {
+  padding-inline-start: 0;
+}
+.workbench-home > .app-header {
+  margin-inline-start: 0;
+}
+.launch-main {
+  max-width: 696px;
+  margin: 0 auto;
+  padding: clamp(48px, 9vh, 100px) 24px 56px;
+}
+.launch-main h1 {
+  font-size: clamp(30px, 4vw, 38px);
+  line-height: 1.18;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.launch-intro {
+  margin-top: 8px;
+  color: var(--faded);
+  line-height: 1.55;
+  font-size: 15px;
+}
+.launch-panel {
+  margin-top: 24px;
+  padding: clamp(20px, 3vw, 32px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.launch-form label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.launch-inputs {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.launch-inputs input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--ink);
+  padding: 0 12px;
+  font-size: 14px;
+}
+.launch-inputs input::placeholder {
+  color: var(--faded);
+}
+.launch-inputs input[aria-invalid] {
+  border-color: var(--warning-ink);
+}
+.launch-separator {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-block: 17px;
+  font-size: 12px;
+  color: var(--faded);
+}
+.launch-separator::before,
+.launch-separator::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.launch-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 26px 18px;
+  min-height: 96px;
+  border: 1px dashed var(--accent-edge);
+  background: var(--paper);
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.launch-drop > svg,
+.launch-libraries svg {
+  color: var(--accent-ink);
+}
+.launch-drop.is-dragging,
+.launch-drop:focus-within {
+  background: var(--active-tint);
+}
+.launch-drop small {
+  display: block;
+  font-size: 12px;
+  color: var(--faded);
+}
+.launch-libraries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-top: 12px;
+}
+.launch-libraries a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 550;
+  text-decoration: none;
+  color: var(--accent-ink);
+}
+.launch-libraries a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.launch-loading {
+  padding: 48px var(--gutter);
+  color: var(--faded);
+}
+@media (max-width: 480px) {
+  .launch-main {
+    padding-inline: 16px;
+  }
+  .launch-panel {
+    padding: 16px;
+  }
+  .launch-drop {
+    gap: 10px;
+    padding-inline: 12px;
+  }
+}
