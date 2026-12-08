@@ -1,0 +1,54 @@
+# Folio Translation Studio
+
+Folio is a static Chinese-to-English slide translation and post-editing workspace. Its three sample decks contain 14 paired slides. Source elements retain stable shape IDs so a linguist can trace each English block back to its Chinese source. Edits, coverage decisions, diagram changes, and notes stay in browser memory while the page is open.
+
+## Offline build
+
+Use Node.js 20.19+ (Node 22 LTS recommended) with npm 10 or 11. From the repository root, run:
+
+```sh
+npm ci --offline --cache ./vendor/npm-cache && npm run build
+```
+
+The production site is in `dist/`. Run `npm run preview` and open the local URL printed by Vite. For development, use `npm run dev`. Both commands serve assets locally. A browser must access the app through an HTTP server to load its ES modules. Clipboard access works on localhost or HTTPS, with a selection-based copy fallback.
+
+### Vendored dependencies
+
+- `package-lock.json` pins the application and build dependency graph. `vendor/npm-cache/_cacache/` contains its content-addressed npm tarballs and lookup index. Commit both parts of the cache.
+- The supported offline build targets are Linux x64, macOS arm64, and Windows x64. The cache includes the matching esbuild and Rollup optional native packages, including Linux GNU/musl and the macOS file watcher. Other target architectures need their matching tarballs before disconnecting.
+- `.npmrc` directs installs to the project cache in offline mode, disables registry audit, funding, and update checks, and suppresses dependency installation scripts. esbuild resolves the executable from the locked optional native package.
+- Mermaid 10.9.4 is committed as its complete upstream browser bundle in `vendor/mermaid/`. Its MIT license is alongside the script. The bundle is loaded locally when a diagram is rendered. Its SHA-256 is `1360dfc1fbdbf83466b8c49c778c17a23bbb15718c176356a7f4d2c95c54da07`.
+- PowerPoint export dynamically imports the browser-compatible ES distribution of PptxGenJS 4.0.1. All charts, diagram assets, icons, and slide previews are local. Chinese and Latin text use system fonts.
+
+## Publish on GitHub Pages
+
+1. In the repository, open **Settings → Pages → Build and deployment** and choose **GitHub Actions** as the source.
+2. Open **Actions → Deploy Folio to GitHub Pages → Run workflow**, select `main`, and start the deployment.
+3. Open the environment URL from the successful deployment. A project site runs under `https://OWNER.github.io/REPOSITORY/`.
+
+The workflow uploads `dist/`. GitHub manages the Actions runner and deployment separately from the offline application build. For another static host, copy the contents of `dist/` into any directory. Vite emits relative asset URLs and screen transitions use React state, so refreshing the project subpath returns to the library.
+
+## Try the three workflows
+
+| Sample                                         | What to try                                                                                                                                                                                                                                         |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Regional Market Strategy Review** · 5 slides | On slide 2, hover a bullet and its Chinese source, then dismiss the internal footer as decorative. Edit the comparison table on slide 3. Slide 4 retains the original revenue chart and an editable caption. Slides 1, 2, and 4 have speaker notes. |
+| **Supply Chain Risk Architecture** · 5 slides  | Preview slides 2 and 4 during triage. Compare their standard reading order with the grouped VLM result, or run VLM again inside the workspace. Insert the omitted Q4 footnote on slide 3. The deck has zero speaker notes.                          |
+| **AI Agent Workflow & Metrics** · 4 slides     | Click the reconstructed flowchart on slide 2 or the metrics chart on slide 3 to edit Mermaid and preview the SVG. Slide 4 translates the infographic into an editable structured summary. Peek at the original graphics. Slides 1 and 3 have notes. |
+
+Select a sample directly or quick-fill its UUID. Dropping a `.pptx` opens the regional strategy sample and shows a notice explaining the simulated parser. The staged translation uses preloaded Chinese and English data. VLM-selected layouts for the two complex slides have distinct reading order and callout groups.
+
+Use the thumbnail rail, pane arrows, or keyboard arrows to navigate both slides together. Click English text to edit it. Entered text updates the deck immediately. Use **Inspect Markdown**, **Copy Clean Markdown**, or **Download .pptx** at any point. Unresolved omissions remain visible as amber notices. Inserting an omission maps the new block to the missing source ID. Dismissing it records the decision in the current deck.
+
+## Architecture
+
+| Entry point                                 | Responsibility                                                                                                                                                                                                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/model.ts`, `src/data.ts`               | Typed immutable sample definitions, source bounding boxes, per-cell and per-item provenance, VLM variants, and mutable working-slide types.                                                                                                                                  |
+| `src/services/ingestion.ts`                 | `ingestionService.loadDeck(uuidOrFile)` resolves source metadata, source shapes, and sample slides.                                                                                                                                                                          |
+| `src/services/translation.ts`               | `translationService.translateDeck(deckId, vlmSlideIndices)`, per-slide layout reprocessing, and deterministic coverage checks. Existing edits and reviewed omissions survive layout changes.                                                                                 |
+| `src/services/diagrams.ts`, `src/assets.ts` | Local Mermaid rendering and the original Chinese SVG visuals.                                                                                                                                                                                                                |
+| `src/services/export.ts`                    | `exportService.toMarkdown(deckState)` returns semantic Markdown. `exportService.toPptx(deckState)` creates a fresh wide-format presentation with editable text, tables, and notes. Original and reconstructed visuals are rasterized to PNG in the browser before embedding. |
+| `src/components/`                           | Library, triage, linked slide panes, editor, notes tray, and export controls.                                                                                                                                                                                                |
+
+A production parser or translation service can implement the same interfaces. Keep long-lived service credentials on a server behind a CORS-enabled API. Pages serves the public client bundle.

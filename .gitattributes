@@ -1,0 +1,3 @@
+* text=auto
+vendor/npm-cache/** -text
+vendor/mermaid/mermaid.min.js -text

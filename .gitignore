@@ -1,0 +1,5 @@
+node_modules/
+dist/
+vendor/npm-cache/_logs/
+vendor/npm-cache/_update-notifier-last-checked
+*.tsbuildinfo

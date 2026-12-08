@@ -1,0 +1,190 @@
+import { useState } from 'react'
+import { displayIndex, type DeckData } from '../model'
+import { Dialog } from './Dialog'
+import { SourceSlide } from './Slides'
+import { Icon } from './Icon'
+export const classifierHint =
+  'Placeholder: Production will populate recommendations automatically via a multimodal slide classifier.'
+export function Switch({
+  on,
+  onClick,
+  label,
+}: {
+  on: boolean
+  onClick: () => void
+  label: string
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-label={label}
+      aria-checked={on}
+      className={'switch' + (on ? ' on' : '')}
+      onClick={onClick}
+    >
+      <span />
+    </button>
+  )
+}
+export function Triage({
+  deck,
+  back,
+  selected,
+  setSelected,
+  translate,
+}: {
+  deck: DeckData
+  back: () => void
+  selected: number[]
+  setSelected: (a: number[]) => void
+  translate: () => void
+}) {
+  const [preview, setPreview] = useState<number | null>(null)
+  function toggle(i: number) {
+    setSelected(selected.includes(i) ? selected.filter((n) => n !== i) : [...selected, i])
+  }
+  return (
+    <main className="triage page-shell">
+      <div className="breadcrumb">
+        <button onClick={back}>Deck library</button>
+        <Icon name="right" size={13} />
+        <span>Slide triage</span>
+      </div>
+      <div className="page-title">
+        <div>
+          <div className={'deck-category ' + deck.theme}>
+            <i />
+            {deck.category}
+          </div>
+          <h1>{deck.titleEn}</h1>
+          <p lang="zh-CN">{deck.titleZh}</p>
+        </div>
+        <button className="button primary" onClick={translate}>
+          <Icon name="translate" size={17} />
+          Translate Deck
+          <Icon name="arrow" size={15} />
+        </button>
+      </div>
+      <div className="triage-toolbar">
+        <div>
+          <h2>
+            Source slides <span>{displayIndex(deck.slides.length)}</span>
+          </h2>
+          <p>Preview each slide and select a VLM layout pass for complex visual content.</p>
+        </div>
+        <div className="switch-label">
+          <Switch
+            on={selected.length === deck.slides.length}
+            onClick={() =>
+              setSelected(
+                selected.length === deck.slides.length ? [] : deck.slides.map((s) => s.index)
+              )
+            }
+            label="Apply VLM to all slides"
+          />
+          Apply VLM to all slides
+        </div>
+      </div>
+      <div className="triage-grid">
+        {deck.slides.map((s) => (
+          <article key={s.index} className="triage-card">
+            <button
+              onClick={() => setPreview(s.index - 1)}
+              className="preview-button"
+              aria-label={'Preview source slide ' + s.index}
+            >
+              <SourceSlide slide={s} deck={deck} mini />
+              <span className="enlarge">
+                <Icon name="expand" size={15} />
+                Preview
+              </span>
+            </button>
+            <div className="triage-card-body">
+              <div className="triage-caption">
+                <span>{displayIndex(s.index)}</span>
+                <h3>{s.titleEn}</h3>
+              </div>
+              <div className="triage-controls">
+                <div className="switch-label">
+                  <Switch
+                    label={'VLM pass on slide ' + s.index}
+                    on={selected.includes(s.index)}
+                    onClick={() => toggle(s.index)}
+                  />
+                  VLM pass
+                </div>
+                {s.vlmRecommended && (
+                  <span className="recommend" tabIndex={0} title={classifierHint}>
+                    <Icon name="focus" size={13} />
+                    Recommended for VLM
+                    <Icon name="info" size={12} />
+                    <span role="tooltip">{classifierHint}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="triage-summary">
+        <Icon name="focus" size={16} />
+        {selected.length} of {deck.slides.length} slides selected for VLM
+      </div>
+      {preview !== null && (
+        <Dialog
+          title={'Source preview · Slide ' + (preview + 1) + ' of ' + deck.slides.length}
+          onClose={() => setPreview(null)}
+          wide
+        >
+          <SourceSlide slide={deck.slides[preview]} deck={deck} />
+          <div className="preview-footer">
+            <span lang="zh-CN">{deck.slides[preview].sourceShapes[0].zhContent}</span>
+            <div className="button-row">
+              <button
+                className="icon-button"
+                aria-label="Previous preview"
+                disabled={preview === 0}
+                onClick={() => setPreview(preview - 1)}
+              >
+                <Icon name="left" />
+              </button>
+              <button
+                className="icon-button"
+                aria-label="Next preview"
+                disabled={preview === deck.slides.length - 1}
+                onClick={() => setPreview(preview + 1)}
+              >
+                <Icon name="right" />
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+    </main>
+  )
+}
+export function Progress({ count, stage }: { count: number; stage: number }) {
+  const steps = [
+    'Extracting slide structure',
+    'Running VLM pass on ' + count + ' selected slides',
+    'Translating to semantic English',
+    'Running deterministic coverage checks',
+  ]
+  return (
+    <Dialog title="Translating deck" onClose={() => {}} locked>
+      <div className="progress-body">
+        <p>Simulating the translation pipeline locally.</p>
+        <ol className="stage-list" aria-live="polite">
+          {steps.map((s, i) => (
+            <li key={s} className={i < stage ? 'complete' : i === stage ? 'current' : ''}>
+              <span>{i < stage ? <Icon name="check" size={14} /> : displayIndex(i + 1)}</span>
+              {s}
+            </li>
+          ))}
+        </ol>
+        <progress value={stage + 1} max={4} />
+      </div>
+    </Dialog>
+  )
+}
