@@ -1,3 +1,4 @@
+import { createFileReview, validFileReview } from '../review/model'
 import type { Options, WorkbookData, WorkbookState } from './model'
 
 const observed = new Map<string, string | null>()
@@ -46,13 +47,15 @@ export function readWorkbookDraft(book: WorkbookData): WorkbookState | undefined
     !editMap(parsed.edits) ||
     !editMap(parsed.commentEdits) ||
     !editMap(parsed.chartEdits) ||
-    !stringList(parsed.dismissed)
+    !stringList(parsed.dismissed) ||
+    (parsed.review !== undefined && !validFileReview(parsed.review))
   )
     throw new Error('The saved edits could not be read.')
   observed.set(book.id, raw)
   return {
     book,
     options: parsed.options,
+    review: validFileReview(parsed.review) ? parsed.review : createFileReview(),
     edits: parsed.edits,
     commentEdits: parsed.commentEdits,
     chartEdits: parsed.chartEdits,

@@ -10,8 +10,9 @@ const { xml2js } = load('xml-js')
 
 test('Word anchors footnote feedback to its reference and keeps the edits inside the footnote', async () => {
   const server = await createServer({
-    server: { middlewareMode: true, watch: null, hmr: false },
+    server: { middlewareMode: true, watch: null, hmr: false, ws: false },
     appType: 'custom',
+    optimizeDeps: { noDiscovery: true, include: [] },
   })
   try {
     const { documents } = await server.ssrLoadModule('/src/docs/fixtures.ts')

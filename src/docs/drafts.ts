@@ -1,3 +1,4 @@
+import { validSegmentReview } from '../review/edits'
 import type { DocState, DocumentData, DocEdits, DocOptions } from './model'
 import { defaultReviewer } from './review'
 import { buildState, collectEdits } from './services'
@@ -10,42 +11,6 @@ interface Draft {
   edits: DocEdits
   reviewer?: DocState['reviewer']
   dismissedAlerts: string[]
-}
-function validReview(item: { enText: string; review?: import('./model').SegmentReview }) {
-  const review = item.review
-  if (review === undefined) return true
-  if (!review || typeof review !== 'object') return false
-  if (
-    review.runs !== undefined &&
-    (!Array.isArray(review.runs) ||
-      !review.runs.every(
-        (r) =>
-          r &&
-          typeof r.text === 'string' &&
-          (r.kind === 'text' ||
-            (['inserted', 'deleted'].includes(r.kind) &&
-              typeof r.revisionId === 'string' &&
-              typeof r.author === 'string' &&
-              typeof r.timestamp === 'string'))
-      ) ||
-      review.runs
-        .filter((r) => r.kind !== 'deleted')
-        .map((r) => r.text)
-        .join('') !== item.enText)
-  )
-    return false
-  return (
-    review.comments === undefined ||
-    (Array.isArray(review.comments) &&
-      review.comments.every(
-        (c) =>
-          c &&
-          [c.id, c.blockId, c.targetId, c.quote, c.author, c.timestamp, c.text].every(
-            (v) => typeof v === 'string'
-          ) &&
-          (c.offset === undefined || (Number.isInteger(c.offset) && c.offset >= 0))
-      ))
-  )
 }
 export function readDocDraft(doc: DocumentData): DocState | undefined {
   const raw = localStorage.getItem(key(doc.id))
@@ -94,7 +59,7 @@ export function readDocDraft(doc: DocumentData): DocState | undefined {
           typeof s.id === 'string' &&
           typeof s.enText === 'string' &&
           Array.isArray(s.sourceSentenceIds) &&
-          validReview(s)
+          validSegmentReview(s.review, s.enText)
       ) ||
       !group.cells.every(
         (c) =>
@@ -102,7 +67,7 @@ export function readDocDraft(doc: DocumentData): DocState | undefined {
           typeof c.id === 'string' &&
           typeof c.enText === 'string' &&
           typeof c.zhText === 'string' &&
-          validReview(c)
+          validSegmentReview(c.review, c.enText)
       )
     )
       throw new Error('Invalid reviewer feedback.')

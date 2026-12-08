@@ -1,5 +1,6 @@
 import type { Content, DeckData, DeckState, TargetBlock } from '../model'
 import { translationService } from './translation'
+import { createFileReview, validFileReview } from '../review/model'
 
 type EditedBlock = Pick<TargetBlock, 'id' | 'enContent' | 'caption' | 'mermaidCode'>
 interface SlideDraft {
@@ -33,7 +34,12 @@ export async function readDraft(deck: DeckData): Promise<DeckState | undefined> 
     lastRead.set(deck.id, null)
     return
   }
-  const drafts: SlideDraft[] = JSON.parse(raw)
+  const record = JSON.parse(raw)
+  // v1 drafts stored the slide list directly, before translator feedback was supported.
+  const legacy = Array.isArray(record)
+  const drafts: SlideDraft[] = legacy ? record : record?.slides
+  const review = legacy ? createFileReview() : record?.review
+  if (!validFileReview(review)) throw new Error('Invalid translation review data.')
   if (!Array.isArray(drafts) || drafts.length !== deck.slides.length) {
     throw new Error('This draft does not match the deck.')
   }
@@ -67,7 +73,7 @@ export async function readDraft(deck: DeckData): Promise<DeckState | undefined> 
     return slide
   })
   lastRead.set(deck.id, raw)
-  return { ...deck, slides }
+  return { ...deck, slides, review }
 }
 
 export function writeDraft(deck: DeckState): 'saved' | 'conflict' {
@@ -83,7 +89,7 @@ export function writeDraft(deck: DeckState): 'saved' | 'conflict' {
       .map(({ id, enContent, caption, mermaidCode }) => ({ id, enContent, caption, mermaidCode })),
   }))
   const key = storageKey(deck.id)
-  const next = JSON.stringify(draft)
+  const next = JSON.stringify({ slides: draft, review: deck.review })
   const current = localStorage.getItem(key)
   if (current !== next) {
     if (current !== null && !lastRead.has(deck.id))

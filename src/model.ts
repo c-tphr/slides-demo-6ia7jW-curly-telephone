@@ -1,3 +1,5 @@
+import type { FileReview } from './review/model'
+
 export type Content = string | string[] | string[][]
 export type VisualStrategy =
   | 'keep_original_with_caption'
@@ -76,6 +78,7 @@ export interface WorkingSlide extends SlideData {
   notesEdited?: boolean
 }
 export interface DeckState extends Omit<DeckData, 'slides'> {
+  review: FileReview
   slides: WorkingSlide[]
 }
 export const displayIndex = (index: number) => String(index).padStart(2, '0')

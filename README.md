@@ -14,7 +14,7 @@ npm ci --offline --cache ./vendor/npm-cache && npm run build
 
 The production site is in `dist/`. Run `npm run preview` and open the local URL printed by Vite. For development, use `npm run dev`. Both commands serve assets locally. A browser must access the app through an HTTP server to load its ES modules. Clipboard access works on localhost or HTTPS, with a selection-based copy fallback.
 
-Run `node --test` to check Unicode revision boundaries and native Word footnote comment anchors.
+Run `node --test` to check review persistence, source mappings, revision boundaries and Office export handling.
 
 ### Vendored dependencies
 
@@ -33,6 +33,18 @@ This repository serves the root of the `gh-pages` branch. Build from `main`, pub
 
 Vite emits relative URLs. The landing page is at `/`, the document library at `/#/docs`, the workbook library at `/#/sheets`, and the deck library at `/#/slides`. Appending a sample UUID to a library route opens its source for review. These links also work under a GitHub Pages project subpath.
 
+## Review a translation
+
+In Docs, Sheets or Slides, select an English segment and choose **Add comment**. Enter your reviewer name and feedback. Turn on **Track my edits** to suggest wording. **Translation review** shows the full mapped Chinese source and current English translation for each comment and suggestion. Use the location link to jump back to it. Accepting or rejecting an edit updates the translation and removes the pending suggestion.
+
+Each Office download includes the current translation and pending feedback:
+
+- **Excel** attaches feedback as cell notes. Where a cell already has a source note, it keeps that text alongside the reviewer feedback. In Excel, use **Review → Notes** to read it.
+- **PowerPoint** places native comments on the associated slides, near the reviewed content. Open **Review → Show Comments** to read them. Speaker notes remain in the notes pane.
+- **Word** uses native comment ranges and tracked insertions and deletions with reviewer names. Footnote comments attach to the corresponding superscript. Source comments and revisions have separate controls.
+
+Excel and PowerPoint suggestions include the previous and proposed English wording in the annotations. Use Workbench to accept or reject them. Clean Markdown uses the current translation.
+
 ## Try Workbench Docs
 
 | Document | Source ID | What to try |
@@ -42,12 +54,6 @@ Vite emits relative URLs. The landing page is at `/`, the document library at `/
 | Master Cloud Services Agreement & Tech Spec · Word · 6 pages | `84dc2026-0003-4000-8000-000000000003` | Exclude the two-page appendix, check the Article 3.2 number and SLA percentage, and apply a revised legal phrase to matching segments. |
 
 Open a document, select sections or pages and choose **Translate Document**. The source stays read-only. Edit English sentences in the page, then inspect or copy the Markdown or download a Word document. **Include source comments** controls whether imported Word comments appear in the Markdown and Word exports. The PDF sample demonstrates pre-authored extraction and layout recovery. All sample files and edits stay in the browser.
-
-### Give translation feedback
-
-Select an English phrase, sentence or table cell, then choose **Add comment**. Enter your reviewer name and feedback. **Track my edits** records your subsequent English edits. Turn tracking off to continue editing normally. Open **Translation review** to find comments, jump to the relevant passage, or accept or reject an English edit.
-
-**Download .docx** hands the feedback to another translator as native Word comments and tracked insertions and deletions. Each carries its reviewer's name. Footnote comments attach to the corresponding superscript in the Word document. The source-revision setting in document triage controls imported revisions separately. Clean Markdown uses the current English text.
 
 ## Try Workbench Sheets
 

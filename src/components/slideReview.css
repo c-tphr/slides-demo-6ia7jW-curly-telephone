@@ -1,0 +1,9 @@
+.workspace [data-has-feedback] {
+  text-decoration: underline dotted var(--accent-ink);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.workspace .diagram-button[data-has-feedback] {
+  outline: 2px dotted var(--accent-ink);
+  outline-offset: -2px;
+}

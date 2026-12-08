@@ -1,3 +1,17 @@
+import { ReviewControls } from '../review/ReviewControls'
+import {
+  createFileReview,
+  newRevision,
+  type ReviewSegment,
+  type RevisionStamp,
+} from '../review/model'
+import {
+  changeReviewedCells,
+  chartReviewId,
+  noteReviewId,
+  sheetReviewSegments,
+  storeSheetEnglish,
+} from './review'
 import { SaveIndicator } from '../components/SaveIndicator'
 import type { SaveStatus } from '../useDraftSave'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -54,6 +68,11 @@ export function ReviewWorkspace({
   const [hover, setHover] = useState(''),
     [selected, setSelected] = useState(''),
     [inspect, setInspect] = useState(false)
+  const [reviewId, setReviewId] = useState('')
+  const [reviewJump, setReviewJump] = useState<{ id: string; anchorId: string }>()
+  const revision = useRef<RevisionStamp>()
+  const segments = useMemo(() => sheetReviewSegments(st), [st])
+  const byId = useMemo(() => new Map(segments.map((item) => [item.id, item])), [segments])
   const [qaOpen, setQaOpen] = useState(false),
     [qaFocus, setQaFocus] = useState(''),
     [downloading, setDownloading] = useState(false)
@@ -93,8 +112,11 @@ export function ReviewWorkspace({
     latest.current = next
     change(next)
   }
-  function startEdit() {
+  function startEdit(id: string) {
     beforeEdit.current = latest.current
+    const review = latest.current.review
+    revision.current = review?.tracking ? newRevision(review.author) : undefined
+    setReviewId(id)
   }
   function finishEdit(before: string, after: string) {
     if (before !== after && beforeEdit.current) remember(beforeEdit.current)
@@ -104,12 +126,9 @@ export function ReviewWorkspace({
     if (beforeEdit.current) update(beforeEdit.current, false)
     beforeEdit.current = null
   }
-  function cellInput(c: GridCell, v: string) {
-    const curr = latest.current
-    // Conversion only changes the displayed unit for headers. Store the source-scale wording.
-    if (c.currencyHeader && curr.options.convertRmbToUsd)
-      v = v.replace(/USD/g, c.currencyHeader === 'wan_yuan' ? 'CNY 10,000' : 'CNY')
-    update({ ...curr, edits: { ...curr.edits, [c.id]: v } }, false)
+  function editSegment(id: string, text: string) {
+    const segment = byId.get(id)
+    if (segment) update(storeSheetEnglish(latest.current, segment, text, revision.current), false)
   }
   function finishCell(c: GridCell, before: string, after: string) {
     const previous = beforeEdit.current
@@ -124,21 +143,19 @@ export function ReviewWorkspace({
   function propagate(apply: boolean) {
     if (!modal) return
     if (apply) {
-      const curr = latest.current,
-        edits = { ...curr.edits }
-      for (const match of modal.matches)
-        edits[match.cell.id] = curr.edits[modal.cell.id] ?? modal.after
-      update({ ...curr, edits })
+      const curr = latest.current
+      const text = curr.edits[modal.cell.id] ?? modal.after
+      update(changeReviewedCells(curr, new Map(modal.matches.map((match) => [match.cell, text]))))
       toast('Applied to ' + modal.matches.length + ' other identical cells.')
     }
     if (skip) setSuppress(true)
     setModal(null)
   }
   function chartInput(ch: Chart, field: string, v: string) {
-    const curr = latest.current
-    update({ ...curr, chartEdits: { ...curr.chartEdits, [ch.id + '.' + field]: v } }, false)
+    editSegment(chartReviewId(ch, field), v)
   }
   function selectCell(id: string) {
+    if (byId.has(id)) setReviewId(id)
     setSelected(id)
     setQaFocus('')
     if (s.comments.some((n) => n.cellId === id)) {
@@ -279,21 +296,50 @@ export function ReviewWorkspace({
     } else if (dismiss)
       update({ ...curr, dismissed: [...new Set([...curr.dismissed, ...a.cellIds])] })
     else {
-      const edits = { ...curr.edits }
-      a.cellIds.forEach((id) => (edits[id] = a.restore ?? ''))
-      update({ ...curr, edits })
+      const cells = s.cells.filter((cell) => a.cellIds.includes(cell.id))
+      update(changeReviewedCells(curr, new Map(cells.map((cell) => [cell, a.restore ?? '']))))
     }
     setQaFocus('')
     toast(dismiss ? 'Marked as decorative.' : 'Review issue resolved.')
   }
   function chooseTab(id: string) {
     setActive(id)
+    setReviewId('')
     setNoteId('')
     setTrayOverride(null)
     setHover('')
     setSelected('')
     setQaFocus('')
   }
+  function jumpToFeedback(item: ReviewSegment) {
+    const segment = byId.get(item.id)
+    if (!segment) return
+    chooseTab(segment.sheetId)
+    if (segment.kind === 'note') {
+      setNoteId(segment.anchorId)
+      setMode('auto')
+      setTrayOverride(true)
+    }
+    setReviewId(segment.id)
+    setReviewJump({ id: segment.id, anchorId: segment.anchorId })
+  }
+  useEffect(() => {
+    if (!reviewJump) return
+    const frame = requestAnimationFrame(() => {
+      reveal(reviewJump.anchorId)
+      const selector = '[data-review-id="' + CSS.escape(reviewJump.id) + '"]'
+      const el =
+        document.querySelector<HTMLElement>(
+          '.sheet-workspace ' + selector + '[contenteditable], .sheet-workspace svg ' + selector
+        ) ?? document.querySelector<HTMLElement>('.sheet-workspace ' + selector)
+      if (el) {
+        if (!el.hasAttribute('tabindex') && !el.isContentEditable) el.setAttribute('tabindex', '-1')
+        el.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        el.focus({ preventScroll: true })
+      }
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [reviewJump])
   async function copy() {
     try {
       await copyMarkdown(toMarkdown(latest.current))
@@ -331,8 +377,9 @@ export function ReviewWorkspace({
     focusCell: selectCell,
     hover: setHover,
     highlights,
+    reviewJump,
     onStart: startEdit,
-    onInput: cellInput,
+    onInput: (c: GridCell, v: string) => editSegment(c.id, v),
     onFinish: finishCell,
     onCancel: cancelEdit,
     onChart: chartInput,
@@ -407,6 +454,21 @@ export function ReviewWorkspace({
             Undo
           </button>
         </div>
+        <ReviewControls
+          review={st.review ?? createFileReview()}
+          segments={segments}
+          choices={segments.filter((segment) => segment.sheetId === s.id)}
+          activeId={reviewId}
+          onChange={(review) => update({ ...latest.current, review })}
+          onJump={jumpToFeedback}
+          onDecide={(item, value, review) => {
+            const segment = byId.get(item.id)
+            if (segment)
+              update(
+                storeSheetEnglish({ ...latest.current, review }, segment, value, undefined, true)
+              )
+          }}
+        />
         <div className="sheet-tool-group sheet-exports">
           <button className="button compact" onClick={() => void copy()}>
             <Icon name="copy" size={14} />
@@ -579,6 +641,7 @@ export function ReviewWorkspace({
                       aria-pressed={note.cellId === n.cellId}
                       onClick={() => {
                         setNoteId(n.cellId)
+                        setReviewId(noteReviewId(n.cellId))
                         reveal(n.cellId)
                       }}
                     >
@@ -596,21 +659,14 @@ export function ReviewWorkspace({
                     <Editable
                       key={note.cellId}
                       label={'Edit comment ' + note.coord}
+                      reviewId={noteReviewId(note.cellId)}
                       value={st.commentEdits[note.cellId] ?? note.enText}
                       edited={Object.hasOwn(st.commentEdits, note.cellId)}
                       onStart={() => {
-                        startEdit()
+                        startEdit(noteReviewId(note.cellId))
                         reveal(note.cellId)
                       }}
-                      onInput={(v) =>
-                        update(
-                          {
-                            ...latest.current,
-                            commentEdits: { ...latest.current.commentEdits, [note.cellId]: v },
-                          },
-                          false
-                        )
-                      }
+                      onInput={(v) => editSegment(noteReviewId(note.cellId), v)}
                       onFinish={finishEdit}
                       onCancel={cancelEdit}
                     />

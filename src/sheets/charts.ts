@@ -1,5 +1,6 @@
 import type { Chart, WorkbookState } from './model'
 import { chartText, chartValueLocked } from './services'
+import { chartReviewId } from './review'
 
 const escapeXml = (s: string) =>
   s.replace(
@@ -22,7 +23,9 @@ export function chartSvg(st: WorkbookState, ch: Chart, original: boolean, intera
   ) {
     const edit = interactive && field && !chartValueLocked(st, ch, field)
     const attrs = edit
-      ? ' data-field="' +
+      ? ' data-review-id="' +
+        escapeXml(chartReviewId(ch, field)) +
+        '" data-field="' +
         field +
         '" tabindex="0" role="button" aria-label="Edit ' +
         escapeXml(field) +

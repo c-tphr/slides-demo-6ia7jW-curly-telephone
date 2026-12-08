@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { displayIndex, type DeckState, type TargetBlock, type WorkingSlide } from '../model'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { displayIndex, type DeckState, type WorkingSlide } from '../model'
 import { copyMarkdown, exportService } from '../services/export'
 import { omissions, translationService } from '../services/translation'
 import { DiagramEditor, Editable, SourceSlide, TargetSlide, type FocusLinks } from './Slides'
@@ -8,6 +8,16 @@ import { Switch } from './Triage'
 import { Dialog } from './Dialog'
 import { SaveIndicator } from './SaveIndicator'
 import type { SaveStatus } from '../useDraftSave'
+import { ReviewControls } from '../review/ReviewControls'
+import {
+  editFileReview,
+  feedbackFor,
+  newRevision,
+  type FileReview,
+  type ReviewSegment,
+  type RevisionStamp,
+} from '../review/model'
+import { segmentId, setSlideText, slideSegments } from '../services/slideSegments'
 
 type Props = {
   deck: DeckState
@@ -30,6 +40,15 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
     [diagram, setDiagram] = useState<string | null>(null),
     [generating, setGenerating] = useState(false)
   const [running, setRunning] = useState(false)
+  const [activeId, setActiveId] = useState('')
+  const [jump, setJump] = useState<{ id: string; version: number } | null>(null)
+  const editSession = useRef<{ id: string; stamp: RevisionStamp } | null>(null)
+  const segments = useMemo(() => slideSegments(deck), [deck.slides])
+  const segmentById = useMemo(() => new Map(segments.map((s) => [s.id, s])), [segments])
+  const reviewed = useMemo(
+    () => new Set(feedbackFor(deck.review, segments).map((entry) => entry.segment.id)),
+    [deck.review, segments]
+  )
   const slide = deck.slides[i],
     total = deck.slides.length,
     count = omissions(deck)
@@ -39,6 +58,8 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
   const edited = slide.notesEdited || slide.targetBlocks.some((b) => b.isEdited)
   const idx = (n: number) => {
     setI(Math.max(0, Math.min(total - 1, n)))
+    setActiveId('')
+    editSession.current = null
     setHover([])
     setFocus([])
     setOverride(null)
@@ -71,14 +92,68 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
   function replace(next: WorkingSlide) {
     change({ ...deck, slides: deck.slides.map((s) => (s.index === next.index ? next : s)) })
   }
-  function update(id: string, patch: Partial<TargetBlock>) {
-    replace({
-      ...slide,
-      targetBlocks: slide.targetBlocks.map((b) =>
-        b.id === id ? { ...b, ...patch, isEdited: true } : b
+  function applySegment(id: string, value: string, review: FileReview) {
+    const segment = segmentById.get(id)
+    if (!segment) return
+    change({
+      ...deck,
+      review,
+      slides: deck.slides.map((s) =>
+        s.index === segment.slide ? setSlideText(s, segment, value) : s
       ),
     })
   }
+  function update(id: string, value: string) {
+    const segment = segmentById.get(id)
+    if (!segment || segment.target === value) return
+    let stamp: RevisionStamp | undefined
+    if (deck.review.tracking) {
+      const session = editSession.current
+      if (!session || session.id !== id || session.stamp.author !== deck.review.author) {
+        editSession.current = { id, stamp: newRevision(deck.review.author) }
+      }
+      stamp = editSession.current!.stamp
+    }
+    applySegment(id, value, editFileReview(deck.review, segment, value, stamp))
+  }
+  function reveal(item: ReviewSegment) {
+    const segment = segmentById.get(item.id)
+    if (!segment) return
+    setDialog(null)
+    setDiagram(null)
+    idx(segment.slide - 1)
+    if (segment.field === 'notes') setOverride(true)
+    setActiveId(segment.id)
+    setJump((prior) => ({ id: segment.id, version: (prior?.version ?? 0) + 1 }))
+  }
+  useEffect(() => {
+    if (!jump) return
+    const frame = requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(
+        '[data-review-id="' + CSS.escape(jump.id) + '"]'
+      )
+      el?.focus({ preventScroll: true })
+      el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [jump])
+  const reviewControls = (
+    <ReviewControls
+      review={deck.review}
+      segments={segments}
+      choices={segments.filter((s) => s.slide === slide.index)}
+      activeId={activeId}
+      onChange={(review) => {
+        editSession.current = null
+        change({ ...deck, review })
+      }}
+      onJump={reveal}
+      onDecide={(segment, value, review) => {
+        editSession.current = null
+        applySegment(segment.id, value, review)
+      }}
+    />
+  )
   function resolve(id: string, a: 'inserted' | 'dismissed') {
     replace(translationService.resolve(slide, id, a))
     setHover([])
@@ -120,7 +195,16 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
       setGenerating(false)
     }
   }
-  const props = { slide, deck, links, update, resolve, editDiagram: setDiagram }
+  const props = {
+    slide,
+    deck,
+    links,
+    update,
+    resolve,
+    segments: segmentById,
+    reviewed,
+    editDiagram: setDiagram,
+  }
   const currentDiagram = slide.targetBlocks.find((b) => b.id === diagram)
   const paneNav = (side: string) => (
     <div className="pane-nav" role="group" aria-label={side + ' slide controls'}>
@@ -146,7 +230,19 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
     </div>
   )
   return (
-    <main id="main-content" tabIndex={-1} className="workspace">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="workspace"
+      onFocusCapture={(event) => {
+        const id = (event.target as HTMLElement).closest<HTMLElement>('[data-review-id]')?.dataset
+          .reviewId
+        if (id) {
+          setActiveId(id)
+          editSession.current = null
+        }
+      }}
+    >
       <div className="workspace-head">
         <nav className="breadcrumb" aria-label="Breadcrumb">
           <button onClick={library}>Deck library</button>
@@ -191,6 +287,7 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
             </Switch>
           </div>
         </div>
+        {reviewControls}
         <div className="export-row" role="group" aria-label="Export controls">
           <div className="markdown-tools">
             <button className="button compact" onClick={() => setDialog('markdown')}>
@@ -334,7 +431,7 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
                   {paneNav('target')}
                 </div>
                 <div className="pane-document">
-                  <TargetSlide key={i} {...props} />
+                  <TargetSlide key={i + ':' + (jump?.version ?? 0)} {...props} />
                 </div>
                 <div className="pane-foot">
                   <Icon name="edit" size={13} />
@@ -397,12 +494,10 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
                       value={slide.speakerNotes.en}
                       ids={['s' + slide.index + '_notes']}
                       links={links}
-                      onEdit={(en) =>
-                        replace({
-                          ...slide,
-                          notesEdited: true,
-                          speakerNotes: { ...slide.speakerNotes, en },
-                        })
+                      reviewId={segmentId('s' + slide.index + '_notes', 'notes')}
+                      hasFeedback={reviewed.has(segmentId('s' + slide.index + '_notes', 'notes'))}
+                      onEdit={(value) =>
+                        update(segmentId('s' + slide.index + '_notes', 'notes'), value)
                       }
                     />
                   </div>
@@ -454,7 +549,10 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
           {dialog === 'source' ? (
             <SourceSlide deck={deck} slide={slide} links={links} />
           ) : (
-            <TargetSlide {...props} />
+            <>
+              {reviewControls}
+              <TargetSlide {...props} />
+            </>
           )}
         </Dialog>
       )}
@@ -462,7 +560,7 @@ export function Workspace({ deck, change, saveStatus, retrySave, library, triage
         <DiagramEditor
           block={currentDiagram}
           onSave={(code) => {
-            update(currentDiagram.id, { mermaidCode: code })
+            update(segmentId(currentDiagram.id, 'diagram'), code)
             setDiagram(null)
             toast('Mermaid diagram updated.')
           }}

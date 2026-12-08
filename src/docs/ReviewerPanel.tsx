@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Dialog } from '../components/Dialog'
-import { Icon } from '../components/Icon'
+import { FeedbackCard } from '../review/ReviewDialogs'
+import { SegmentContext } from '../review/SegmentContext'
+import { contextForTargets } from './reviewContext'
 import { segmentsOf } from './services'
 import type { DocState } from './model'
 import type { ReviewEntry } from './review'
@@ -26,6 +28,8 @@ export function ReviewerCommentDialog({
   const [body, setBody] = useState(''),
     [author, setAuthor] = useState(state.reviewer.author)
   const item = choices.find((s) => s.id === id)
+  const block = state.blocks.find((b) => b.id === item?.blockId)
+  const context = block ? contextForTargets(block, [id]) : null
   const anchor =
     initial?.targetId === id
       ? initial
@@ -51,7 +55,10 @@ export function ReviewerCommentDialog({
               ))}
             </select>
           </label>
-          {anchor && <blockquote>{anchor.quote || 'Empty translation'}</blockquote>}
+          {context && <SegmentContext {...context} />}
+          {anchor?.quote && anchor.quote !== context?.target && (
+            <blockquote aria-label="Quoted English text">{anchor.quote}</blockquote>
+          )}
           <label>
             Reviewer name
             <input
@@ -103,6 +110,7 @@ export function ReviewerPanel({
 }) {
   const [author, setAuthor] = useState(state.reviewer.author),
     [scope, setScope] = useState(filterId ? 'selected' : 'all')
+  const blocks = new Map(state.blocks.map((block) => [block.id, block]))
   const shown = entries.filter((e) =>
     scope === 'selected'
       ? e.targetIds.includes(filterId)
@@ -148,58 +156,26 @@ export function ReviewerPanel({
             </p>
           )}
           <ol className="doc-review-list">
-            {shown.map((e) => (
-              <li key={e.id}>
-                <header>
-                  <strong>
-                    {e.kind === 'comment' ? 'Reviewer comment' : 'Tracked English edit'}
-                  </strong>
-                  <span>
-                    {e.author} · {new Date(e.timestamp).toLocaleDateString()}
-                  </span>
-                </header>
-                <button className="doc-review-anchor" onClick={() => jump(e)}>
-                  <Icon name="file" size={14} />
-                  Page {e.page} · {e.section}
-                  <Icon name="right" size={13} />
-                </button>
-                {e.kind === 'comment' ? (
-                  <>
-                    <blockquote>{e.quote || 'Empty translation'}</blockquote>
-                    <p>{e.text}</p>
-                  </>
-                ) : (
-                  <>
-                    <dl>
-                      {e.before && (
-                        <>
-                          <dt>Removed</dt>
-                          <dd>
-                            <del>{e.before}</del>
-                          </dd>
-                        </>
-                      )}
-                      {e.after && (
-                        <>
-                          <dt>Added</dt>
-                          <dd>
-                            <ins>{e.after}</ins>
-                          </dd>
-                        </>
-                      )}
-                    </dl>
-                    <div className="doc-tools">
-                      <button className="button compact" onClick={() => decide(e, true)}>
-                        Accept change
-                      </button>
-                      <button className="button compact" onClick={() => decide(e, false)}>
-                        Reject change
-                      </button>
-                    </div>
-                  </>
-                )}
-              </li>
-            ))}
+            {shown.map((e) => {
+              const block = blocks.get(e.blockId)
+              if (!block) return null
+              return (
+                <FeedbackCard
+                  key={e.id}
+                  kind={e.kind}
+                  author={e.author}
+                  timestamp={e.timestamp}
+                  location={'Page ' + e.page + ' · ' + e.section}
+                  {...contextForTargets(block, e.targetIds)}
+                  text={e.text}
+                  quote={e.quote}
+                  before={e.before}
+                  after={e.after}
+                  onJump={() => jump(e)}
+                  onDecide={(accept) => decide(e, accept)}
+                />
+              )
+            })}
           </ol>
         </div>
       </Dialog>

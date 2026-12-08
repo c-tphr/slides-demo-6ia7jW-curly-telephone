@@ -1,3 +1,6 @@
+import type { SegmentReview, ReviewerSettings } from '../review/edits'
+export type { ReviewRun, ReviewerComment, SegmentReview, ReviewerSettings } from '../review/edits'
+
 export type DocFormat = 'docx' | 'pdf'
 export type ViewportMode = 'continuous' | 'page_by_page'
 export type BlockType =
@@ -18,31 +21,6 @@ export interface SourceSentence {
   zhText: string
   revisionTag?: 'inserted' | 'deleted'
   footnoteRefs?: number[]
-}
-export interface ReviewRun {
-  text: string
-  kind: 'text' | 'inserted' | 'deleted'
-  revisionId?: string
-  author?: string
-  timestamp?: string
-}
-export interface ReviewerComment {
-  id: string
-  blockId: string
-  targetId: string
-  quote: string
-  offset?: number
-  text: string
-  author: string
-  timestamp: string
-}
-export interface SegmentReview {
-  runs?: ReviewRun[]
-  comments?: ReviewerComment[]
-}
-export interface ReviewerSettings {
-  author: string
-  tracking: boolean
 }
 export interface TargetSentence {
   review?: SegmentReview

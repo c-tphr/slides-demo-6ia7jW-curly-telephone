@@ -1,3 +1,5 @@
+import type { FileReview } from '../review/model'
+
 export type CellRole = 'title' | 'section' | 'header' | 'data' | 'total' | 'footnote' | 'stamp'
 export type Fill = 'green' | 'amber' | 'red'
 export type Scale = 'yuan' | 'wan_yuan'
@@ -84,6 +86,7 @@ export interface Options {
   convertRmbToUsd: boolean
 }
 export interface WorkbookState {
+  review?: FileReview
   book: WorkbookData
   options: Options
   edits: Record<string, string>

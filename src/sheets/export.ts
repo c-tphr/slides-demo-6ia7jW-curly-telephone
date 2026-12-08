@@ -1,4 +1,6 @@
 import type { ImageRange } from 'exceljs'
+import { chartReviewId, noteReviewId } from './review'
+import { addFeedbackNote, withNoteAuthors, workbookFeedback } from './reviewExport'
 import type { GridCell, WorkbookState } from './model'
 import {
   chartText,
@@ -148,7 +150,10 @@ export async function toXlsx(st: WorkbookState): Promise<Blob> {
   out.creator = 'Workbench Sheets'
   const used = new Set<string>()
   const sheets = includedSheets(st)
+  const feedback = workbookFeedback(st)
+  const noteAuthors = new Map<number, Map<string, string>>()
   for (const s of sheets) {
+    const authors = new Map<string, string>()
     const ws = out.addWorksheet(sheetName(s.nameEn, used), {
       views: [{ state: 'frozen', xSplit: s.freezeCols, ySplit: s.freezeRows }],
     })
@@ -217,6 +222,11 @@ export async function toXlsx(st: WorkbookState): Promise<Blob> {
       row.hidden = s.hiddenRows.includes(c.row)
       const note = s.comments.find((n) => n.cellId === c.id)
       if (note) cell.note = st.commentEdits[c.id] ?? note.enText
+      addFeedbackNote(
+        cell,
+        [...(feedback.get(c.id) ?? []), ...(feedback.get(noteReviewId(c.id)) ?? [])],
+        authors
+      )
     }
     let chartRow = rows.length + 2
     for (const ch of s.charts) {
@@ -230,6 +240,11 @@ export async function toXlsx(st: WorkbookState): Promise<Blob> {
           ws.mergeCells(chartRow, 1, chartRow, Math.max(2, cols.length))
           const c = ws.getCell(chartRow, 1)
           c.value = value
+          addFeedbackNote(
+            c,
+            feedback.get(chartReviewId(ch, i === 0 ? 'title' : 'summary' + (i - 1))) ?? [],
+            authors
+          )
           c.font = {
             name: 'Calibri',
             bold: i === 0,
@@ -245,6 +260,21 @@ export async function toXlsx(st: WorkbookState): Promise<Blob> {
           ws.getRow(chartRow++).height = Math.max(28, wrappedLines(value, cols.length * 14) * 19)
         })
       } else {
+        const entries = [...feedback]
+          .filter(([id]) => id.startsWith('chart:' + ch.id + ':'))
+          .flatMap(([, entries]) => entries)
+        if (entries.length) {
+          const caption = ws.getCell(chartRow - 1, 1)
+          caption.value = chartText(st, ch, 'title') + ' · Translation review'
+          ws.mergeCells(chartRow - 1, 1, chartRow - 1, cols.length)
+          caption.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF285E7C' } }
+          caption.alignment = { wrapText: true, vertical: 'middle' }
+          ws.getRow(chartRow - 1).height = Math.max(
+            24,
+            wrappedLines(caption.value, cols.length * 14) * 17
+          )
+          addFeedbackNote(caption, entries, authors)
+        }
         const png = await chartPng(st, ch, original)
         const id = out.addImage({ base64: png, extension: 'png' })
         // ExcelJS's one-cell writer adds an invalid editAs attribute to oneCellAnchor.
@@ -283,10 +313,8 @@ export async function toXlsx(st: WorkbookState): Promise<Blob> {
         chartRow += 15
       }
     }
+    if (authors.size) noteAuthors.set(ws.id, authors)
   }
-  const bytes = await out.xlsx.writeBuffer()
-  return new Blob([bytes], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  })
+  return withNoteAuthors(await out.xlsx.writeBuffer(), noteAuthors)
 }
 export const workbookExportService = { toMarkdown, toXlsx }

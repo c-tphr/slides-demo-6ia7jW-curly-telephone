@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef } from 'react'
 export function Editable({
   value,
   label,
+  reviewId,
   edited,
   onStart,
   onInput,
@@ -11,6 +12,7 @@ export function Editable({
 }: {
   value: string
   label: string
+  reviewId: string
   edited?: boolean
   onStart: () => void
   onInput: (v: string) => void
@@ -26,6 +28,7 @@ export function Editable({
   return (
     <div
       ref={node}
+      data-review-id={reviewId}
       contentEditable="plaintext-only"
       suppressContentEditableWarning
       role="textbox"

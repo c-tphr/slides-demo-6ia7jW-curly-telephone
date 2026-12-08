@@ -1,3 +1,4 @@
+import { createFileReview } from '../review/model'
 import { workbooks } from './fixtures'
 import type {
   Alert,
@@ -51,6 +52,7 @@ export const workbookTranslationService = {
       commentEdits: {},
       chartEdits: {},
       dismissed: [],
+      review: createFileReview(),
       ...previous,
       options,
     }
@@ -112,7 +114,10 @@ export function chartText(
     const n = Number(indexed[2])
     if (indexed[1] === 'value' && convert) return usd.format(toUSD(chart.values[n], convert))
   }
-  if (!original && key in st.chartEdits) return st.chartEdits[key]
+  if (!original && key in st.chartEdits) {
+    const text = st.chartEdits[key]
+    return field === 'yAxis' && convert ? text.replace(/CNY(?: 10,000)?/g, 'USD') : text
+  }
   if (indexed) {
     const n = Number(indexed[2])
     if (indexed[1] === 'value') return String(chart.values[n])

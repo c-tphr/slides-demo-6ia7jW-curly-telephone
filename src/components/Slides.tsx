@@ -3,7 +3,6 @@ import { visualSvg } from '../assets'
 import {
   displayIndex,
   strings,
-  type Content,
   type DeckData,
   type DropAlert,
   type SlideData,
@@ -11,6 +10,8 @@ import {
   type WorkingSlide,
 } from '../model'
 import { renderDiagram } from '../services/diagrams'
+import { segmentId, type SlideField, type SlideSegment } from '../services/slideSegments'
+import './slideReview.css'
 import { CoverArt } from './Art'
 import { Icon } from './Icon'
 import { Dialog } from './Dialog'
@@ -134,6 +135,8 @@ export function Editable({
   value,
   onEdit,
   label,
+  reviewId,
+  hasFeedback,
   className = '',
   ids = [],
   links = noLinks,
@@ -141,6 +144,8 @@ export function Editable({
   value: string
   onEdit: (value: string) => void
   label: string
+  reviewId: string
+  hasFeedback: boolean
   className?: string
   ids?: string[]
   links?: FocusLinks
@@ -158,6 +163,9 @@ export function Editable({
       contentEditable="plaintext-only"
       suppressContentEditableWarning
       spellCheck={false}
+      data-review-id={reviewId}
+      data-has-feedback={hasFeedback || undefined}
+      aria-description={hasFeedback ? 'Translation feedback available' : undefined}
       data-mapped-shapes={ids.join(' ')}
       className={'editable ' + className + marked(ids, links)}
       {...bind(ids, links)}
@@ -243,6 +251,7 @@ export function DiagramEditor({
           <textarea
             spellCheck={false}
             autoFocus
+            data-review-id={segmentId(block.id, 'diagram')}
             value={code}
             onChange={(e) => {
               setValid(false)
@@ -310,73 +319,52 @@ function Ghost({
     </aside>
   )
 }
-type BlockViewProps = {
-  block: TargetBlock
-  links: FocusLinks
-  update: (id: string, patch: Partial<TargetBlock>) => void
+interface SegmentEditor {
+  segments: Map<string, SlideSegment>
+  reviewed: Set<string>
+  update: (id: string, value: string) => void
   editDiagram: (id: string) => void
 }
-function BlockView({ block: b, links, update, editDiagram }: BlockViewProps) {
+type BlockViewProps = SegmentEditor & { block: TargetBlock; links: FocusLinks }
+function BlockView({ block: b, links, segments, reviewed, update, editDiagram }: BlockViewProps) {
   const [peek, setPeek] = useState(false)
   const ids = b.sourceShapeIds
-  const edit = (content: Content) => update(b.id, { enContent: content })
-  const editable = (
-    str: string,
-    onEdit: (v: string) => void,
-    label: string,
-    idList = ids,
-    className = ''
-  ) => (
-    <Editable
-      value={str}
-      onEdit={onEdit}
-      label={label}
-      ids={idList}
-      links={links}
-      className={className}
-    />
-  )
-  const caption = () =>
-    editable(b.caption ?? '', (v) => update(b.id, { caption: v }), 'Visual caption', ids, 'caption')
+  const diagramId = segmentId(b.id, 'diagram')
+  function editable(field: SlideField, label: string, row?: number, column?: number) {
+    const segment = segments.get(segmentId(b.id, field, row, column))
+    if (!segment) return null
+    return (
+      <Editable
+        value={segment.target}
+        onEdit={(value) => update(segment.id, value)}
+        label={label}
+        ids={segment.sourceShapeIds}
+        links={links}
+        reviewId={segment.id}
+        hasFeedback={reviewed.has(segment.id)}
+        className={field === 'caption' ? 'caption' : ''}
+      />
+    )
+  }
+  const caption = () => editable('caption', 'Visual caption')
   let body: ReactNode
   if (b.type === 'table') {
     const rows = b.enContent as string[][]
-    let offset = 0
     body = (
       <table>
         <thead>
           <tr>
-            {rows[0].map((v, c) => (
-              <th key={c}>
-                {editable(
-                  v,
-                  (n) =>
-                    edit(
-                      rows.map((row, i) => (i === 0 ? row.map((s, j) => (j === c ? n : s)) : row))
-                    ),
-                  'Header cell ' + (c + 1),
-                  [ids[offset++]]
-                )}
-              </th>
+            {rows[0].map((_, column) => (
+              <th key={column}>{editable('text', 'Header cell ' + (column + 1), 0, column)}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {rows.slice(1).map((row, r) => (
-            <tr key={r}>
-              {row.map((v, c) => (
-                <td key={c}>
-                  {editable(
-                    v,
-                    (n) =>
-                      edit(
-                        rows.map((rr, i) =>
-                          i === r + 1 ? rr.map((s, j) => (j === c ? n : s)) : rr
-                        )
-                      ),
-                    'Row ' + (r + 2) + ', cell ' + (c + 1),
-                    [ids[offset++]]
-                  )}
+          {rows.slice(1).map((row, i) => (
+            <tr key={i}>
+              {row.map((_, column) => (
+                <td key={column}>
+                  {editable('text', 'Row ' + (i + 2) + ', cell ' + (column + 1), i + 1, column)}
                 </td>
               ))}
             </tr>
@@ -385,10 +373,9 @@ function BlockView({ block: b, links, update, editDiagram }: BlockViewProps) {
       </table>
     )
   } else if (b.type === 'bullets') {
-    const items = b.enContent as string[]
     body = (
       <ul>
-        {items.map((v, i) => (
+        {(b.enContent as string[]).map((_, i) => (
           <li
             key={i}
             style={{
@@ -396,9 +383,7 @@ function BlockView({ block: b, links, update, editDiagram }: BlockViewProps) {
               listStyle: b.levels?.[i] ? 'circle' : 'disc',
             }}
           >
-            {editable(v, (n) => edit(items.map((s, j) => (i === j ? n : s))), 'Bullet ' + (i + 1), [
-              ids[i] ?? ids[0],
-            ])}
+            {editable('text', 'Bullet ' + (i + 1), i)}
           </li>
         ))}
       </ul>
@@ -432,6 +417,8 @@ function BlockView({ block: b, links, update, editDiagram }: BlockViewProps) {
         {!peek && b.type === 'mermaid' && (
           <button
             className={'diagram-button' + marked(ids, links)}
+            data-review-id={diagramId}
+            data-has-feedback={reviewed.has(diagramId) || undefined}
             data-mapped-shapes={ids.join(' ')}
             {...bind(ids, links)}
             aria-label="Edit Mermaid diagram"
@@ -447,14 +434,8 @@ function BlockView({ block: b, links, update, editDiagram }: BlockViewProps) {
           <div className="summary-callout">
             {caption()}
             <ul>
-              {strings(b.enContent).map((v, i) => (
-                <li key={i}>
-                  {editable(
-                    v,
-                    (n) => edit(strings(b.enContent).map((s, j) => (i === j ? n : s))),
-                    'Summary item ' + (i + 1)
-                  )}
-                </li>
+              {strings(b.enContent).map((_, i) => (
+                <li key={i}>{editable('text', 'Summary item ' + (i + 1), i)}</li>
               ))}
             </ul>
           </div>
@@ -465,8 +446,7 @@ function BlockView({ block: b, links, update, editDiagram }: BlockViewProps) {
     )
   } else
     body = editable(
-      String(b.enContent),
-      edit,
+      'text',
       { heading: 'Slide title', subheading: 'Slide subtitle', callout: 'Callout' }[
         b.type as 'heading' | 'subheading' | 'callout'
       ]
@@ -487,13 +467,13 @@ export function TargetSlide({
   update,
   resolve,
   editDiagram,
-}: {
+  segments,
+  reviewed,
+}: SegmentEditor & {
   slide: WorkingSlide
   deck: DeckData
   links: FocusLinks
-  update: BlockViewProps['update']
   resolve: (id: string, action: 'inserted' | 'dismissed') => void
-  editDiagram: BlockViewProps['editDiagram']
 }) {
   const cover = slide.index === 1
   const groups: { label?: string; blocks: TargetBlock[] }[] = []
@@ -532,6 +512,8 @@ export function TargetSlide({
                 key={b.id}
                 block={b}
                 update={update}
+                segments={segments}
+                reviewed={reviewed}
                 links={links}
                 editDiagram={editDiagram}
               />

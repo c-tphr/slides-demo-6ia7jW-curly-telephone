@@ -3,6 +3,9 @@ import type { DeckState, TargetBlock } from '../model'
 import { strings } from '../model'
 import { visualSvg } from '../assets'
 import { renderDiagram } from './diagrams'
+import { feedbackFor } from '../review/model'
+import { segmentId, slideSegments } from './slideSegments'
+import type { SlideFeedback } from './pptReview'
 
 const cell = (s: string) => s.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>')
 const noteQuote = (s: string) =>
@@ -78,7 +81,12 @@ export async function toPptx(deck: DeckState) {
   const color = { strategy: '2B5542', operations: '895639', technology: '645B87' }[deck.theme]
   const tint = { strategy: 'E8EFE4', operations: 'F6EBDD', technology: 'EEEAF5' }[deck.theme]
   pptx.theme = { headFontFace: 'Georgia', bodyFontFace: 'Aptos' }
+  const entries = deck.review ? feedbackFor(deck.review, slideSegments(deck)) : []
+  const anchors = new Map<string, Omit<SlideFeedback, 'entry'>>()
   for (const state of deck.slides) {
+    function pin(id: string, x: number, y: number) {
+      if (entries.length) anchors.set(id, { slide: state.index, x, y })
+    }
     const slide = pptx.addSlide()
     slide.background = { color: state.index === 1 ? tint : 'FAFAF6' }
     const x = 0.62,
@@ -99,7 +107,8 @@ export async function toPptx(deck: DeckState) {
       { x: 10.4, y: 0.22, w: 2.25, h: 0.25, fontSize: 11, color, align: 'right', margin: 0 }
     )
     if (state.index === 1) {
-      state.targetBlocks.forEach((b, i) =>
+      state.targetBlocks.forEach((b, i) => {
+        pin(segmentId(b.id, 'text'), 0.84, i ? 4.24 : 1.72)
         slide.addText(strings(b.enContent).join(' '), {
           x: 0.84,
           y: i ? 4.24 : 1.72,
@@ -113,7 +122,7 @@ export async function toPptx(deck: DeckState) {
           fit: 'shrink',
           valign: 'middle',
         })
-      )
+      })
     } else {
       const blocks = state.targetBlocks
       const total = blocks.reduce((a, b) => a + weight(b), 0)
@@ -147,6 +156,15 @@ export async function toPptx(deck: DeckState) {
               },
             }))
           )
+          rows.forEach((row, r) =>
+            row.forEach((_, c) =>
+              pin(
+                segmentId(b.id, 'text', r, c),
+                x + (c * w) / row.length,
+                y + (r * h) / rows.length
+              )
+            )
+          )
           slide.addTable(rows, {
             x,
             y,
@@ -168,6 +186,8 @@ export async function toPptx(deck: DeckState) {
           const labelH = b.caption ? Math.min(0.65, h * 0.24) : 0
           const ih = Math.min(h - labelH, w / img.ratio),
             iw = ih * img.ratio
+          pin(segmentId(b.id, 'diagram'), x + (w - iw) / 2, y + (h - labelH - ih) / 2)
+          pin(segmentId(b.id, 'caption'), x, y + h - labelH)
           slide.addImage({
             data: img.data,
             x: x + (w - iw) / 2,
@@ -187,10 +207,12 @@ export async function toPptx(deck: DeckState) {
             })
         } else if (b.type === 'bullets' || b.type === 'visual_summary') {
           const labelH = b.type === 'visual_summary' && b.caption ? h * 0.2 : 0
+          pin(segmentId(b.id, 'caption'), x, y)
           if (labelH) slide.addText(b.caption!, { ...base, h: labelH, bold: true, color })
           const rh = (h - labelH) / lines.length
           lines.forEach((t, i) => {
             const level = b.levels?.[i] ?? 0
+            pin(segmentId(b.id, 'text', i), x + level * 0.34, y + labelH + i * rh)
             slide.addText(t, {
               ...base,
               x: x + level * 0.34,
@@ -205,6 +227,7 @@ export async function toPptx(deck: DeckState) {
         } else {
           const title = b.type === 'heading',
             callout = b.type === 'callout'
+          pin(segmentId(b.id, 'text'), x, y)
           slide.addText(lines.join('\n'), {
             ...base,
             fontFace: title ? 'Georgia' : 'Aptos',
@@ -218,8 +241,35 @@ export async function toPptx(deck: DeckState) {
       }
     }
     if (state.speakerNotes.en) slide.addNotes(state.speakerNotes.en)
+    // PowerPoint positions comments on the slide canvas, including notes feedback.
+    pin(segmentId('s' + state.index + '_notes', 'notes'), 0.62, 7.08)
   }
-  await pptx.writeFile({ fileName: deck.titleEn + '.pptx', compression: true })
+  const fileName = deck.titleEn + '.pptx'
+  if (!entries.length) {
+    await pptx.writeFile({ fileName, compression: true })
+    return
+  }
+  const feedback: SlideFeedback[] = entries.map((entry) => {
+    const anchor = anchors.get(entry.segment.id)
+    if (!anchor) throw new Error('Could not place feedback for ' + entry.segment.location + '.')
+    return { ...anchor, entry }
+  })
+  const { addPowerPointFeedback } = await import('./pptReview')
+  const original = await pptx.write({ outputType: 'arraybuffer', compression: true })
+  if (!(original instanceof ArrayBuffer))
+    throw new Error('PowerPoint export could not produce a presentation.')
+  const blob = await addPowerPointFeedback(original, feedback)
+  const url = URL.createObjectURL(blob)
+  try {
+    const link = document.createElement('a')
+    link.href = url
+    link.download = fileName
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  } finally {
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
 }
 export const exportService = { toMarkdown, toPptx }
 export async function copyMarkdown(value: string) {

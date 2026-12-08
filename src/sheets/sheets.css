@@ -756,3 +756,7 @@
     flex-direction: column;
   }
 }
+
+.sheet-cell.has-review .sheet-cell-content {
+  border-inline-start: 3px solid var(--accent-edge);
+}

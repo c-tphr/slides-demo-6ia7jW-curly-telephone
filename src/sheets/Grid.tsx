@@ -5,6 +5,7 @@ import { colLetter } from './model'
 import { chartText, hasVision, position, rateNote, targetText, visibleCells } from './services'
 import { chartSvg } from './charts'
 import { Editable } from './Editing'
+import { chartReviewId } from './review'
 
 interface PaneProps {
   state: WorkbookState
@@ -17,7 +18,8 @@ interface PaneProps {
   focusCell: (id: string) => void
   hover: (id: string) => void
   highlights: Set<string>
-  onStart: () => void
+  reviewJump?: { id: string; anchorId: string }
+  onStart: (id: string) => void
   onInput: (c: GridCell, v: string) => void
   onFinish: (c: GridCell, before: string, after: string) => void
   onCancel: () => void
@@ -48,6 +50,10 @@ function ChartRegion({ ch, props: p }: { ch: Chart; props: PaneProps }) {
     () => chartSvg(st, ch, source, !source),
     [st.chartEdits, st.options.convertRmbToUsd, ch, source]
   )
+  useLayoutEffect(() => {
+    if (p.reviewJump?.anchorId === ch.sourceRegionId) setPeek(false)
+  }, [p.reviewJump, ch.sourceRegionId])
+
   function editLabel(node: EventTarget | null) {
     if (!(node instanceof Element) || source) return
     const item = node.closest('[data-field]')
@@ -55,8 +61,8 @@ function ChartRegion({ ch, props: p }: { ch: Chart; props: PaneProps }) {
     if (!field || !root.current || !item) return
     const box = root.current.getBoundingClientRect(),
       label = item.getBoundingClientRect()
-    p.onStart()
     p.focusCell(ch.sourceRegionId)
+    p.onStart(chartReviewId(ch, field))
     setEditing({
       field,
       before: chartText(st, ch, field),
@@ -103,10 +109,11 @@ function ChartRegion({ ch, props: p }: { ch: Chart; props: PaneProps }) {
               <Editable
                 value={chartText(st, ch, f)}
                 label={'Edit chart ' + f}
+                reviewId={chartReviewId(ch, f)}
                 edited={Object.hasOwn(st.chartEdits, ch.id + '.' + f)}
                 onStart={() => {
-                  p.onStart()
                   p.focusCell(ch.sourceRegionId)
+                  p.onStart(chartReviewId(ch, f))
                 }}
                 onInput={(v) => p.onChart(ch, f, v)}
                 onFinish={p.chartFinish}
@@ -130,6 +137,7 @@ function ChartRegion({ ch, props: p }: { ch: Chart; props: PaneProps }) {
           {editing && (
             <input
               aria-label={'Edit chart ' + editing.field}
+              data-review-id={chartReviewId(ch, editing.field)}
               ref={input}
               className="chart-inline-input"
               style={{ left: editing.left, top: editing.top }}
@@ -246,6 +254,7 @@ export function GridPane(p: PaneProps) {
                         issue ? 'has-warning' : '',
                         p.highlights.has(c.id) ? 'paired' : '',
                         comment ? 'has-comment' : '',
+                        !original && st.review?.segments[c.id] ? 'has-review' : '',
                         c.numeric !== undefined ? 'numeric' : '',
                         edited ? 'edited-cell' : '',
                         plain && c.plainCol !== undefined ? 'plain-form-cell' : '',
@@ -254,6 +263,7 @@ export function GridPane(p: PaneProps) {
                         <td
                           key={c.id}
                           data-cell-id={c.id}
+                          data-review-id={original ? undefined : c.id}
                           data-source-cell-id={c.sourceCellId}
                           data-coord={c.coord}
                           className={classes}
@@ -292,11 +302,12 @@ export function GridPane(p: PaneProps) {
                             ) : (
                               <Editable
                                 label={'Edit ' + c.coord}
+                                reviewId={c.id}
                                 value={targetText(st, c)}
                                 edited={edited}
                                 onStart={() => {
-                                  p.onStart()
                                   p.focusCell(c.id)
+                                  p.onStart(c.id)
                                 }}
                                 onInput={(v) => p.onInput(c, v)}
                                 onFinish={(before, after) => p.onFinish(c, before, after)}

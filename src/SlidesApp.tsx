@@ -11,6 +11,7 @@ import { translationService } from './services/translation'
 import { useDraftSave } from './useDraftSave'
 import { useProductAddress } from './useProductAddress'
 import type { DeckData, DeckState } from './model'
+import { createFileReview } from './review/model'
 
 function focusImport() {
   const heading = document.getElementById('import-heading')
@@ -124,7 +125,7 @@ export default function SlidesApp({
       const slides = previous
         ? previous.slides.map((s) => translationService.reprocess(s, selected.includes(s.index)))
         : output
-      change({ ...deck, slides })
+      change({ ...deck, slides, review: previous?.review ?? createFileReview() })
       setStage('workspace')
     } catch (e) {
       toast((e as Error).message)
@@ -146,12 +147,12 @@ export default function SlidesApp({
     [
       'edit',
       'Review and post-edit',
-      'Move between slides with the arrow keys. Hover to trace corresponding shapes, click English text to edit, and review amber omissions.',
+      'Move between slides with the arrow keys. Hover to trace corresponding shapes, click English text to edit, and review amber omissions. Enable Track my edits or add a named comment for another translator.',
     ],
     [
       'download',
       'Export your translation',
-      'Inspect or copy the edited Markdown, or download an editable PowerPoint with visuals and speaker notes.',
+      'Inspect or copy the edited Markdown, or download an editable PowerPoint with visuals, speaker notes, and translation feedback.',
     ],
   ]
   return (
