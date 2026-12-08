@@ -75,7 +75,10 @@ export function Triage({
           <h2>
             Source slides <span>({deck.slides.length})</span>
           </h2>
-          <p>Use the vision-language model (VLM) to group callouts and recover reading order.</p>
+          <p>
+            Turn on VLM for slides with diagrams or several columns. This AI tool looks at the whole
+            slide to help keep labels with the right pictures and steps in the right order.
+          </p>
         </div>
         <div className="switch-label">
           <Switch

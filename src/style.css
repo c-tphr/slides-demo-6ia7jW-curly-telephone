@@ -101,40 +101,26 @@ p {
   align-items: center;
 }
 .brand svg {
-  width: 29px;
-  height: 29px;
+  width: 24px;
+  height: 24px;
 }
-.brand span {
-  font: 600 30px/0.95 var(--serif);
-  letter-spacing: -1.4px;
-}
-.brand-divider,
-.header-divider {
-  height: 18px;
-  width: 1px;
-  background: #698273;
-}
-.studio-name {
+.brand-parent {
   color: #d8e4d9;
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 500;
 }
-.header-actions,
-.guide-link,
-.local-status {
-  display: flex;
-  align-items: center;
-}
-.header-actions {
-  margin-left: auto;
-  gap: 17px;
-}
-.guide-link,
-.local-status {
-  gap: 7px;
-  color: #e3ebe1;
-  font-size: 12px;
+.brand-product {
+  padding-inline-start: 9px;
+  border-inline-start: 1px solid #698273;
+  font: 500 22px/1 var(--serif);
 }
 .guide-link {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-inline-start: auto;
+  color: #e3ebe1;
+  font-size: 12px;
   min-height: 44px;
   padding: 4px 0;
 }
@@ -554,6 +540,7 @@ main:focus {
 }
 .triage-toolbar p {
   margin-top: 5px;
+  max-width: 68ch;
 }
 .switch {
   min-height: 30px;
@@ -1145,10 +1132,6 @@ main:focus {
   padding-left: 10px;
   margin-left: 3px;
 }
-.switch-state {
-  font: 11px var(--mono);
-  color: var(--faded);
-}
 .warning-pill {
   color: #76551c;
   padding-right: 6px;
@@ -1672,21 +1655,15 @@ main:focus {
     gap: 5px;
   }
   .brand svg {
-    width: 25px;
-    height: 25px;
+    width: 20px;
+    height: 20px;
   }
-  .brand span {
-    font-size: 27px;
+  .brand-parent {
+    font-size: 14px;
   }
-  .studio-name {
-    font-size: 12px;
-  }
-  .local-status,
-  .header-divider {
-    display: none;
-  }
-  .guide-link {
-    font-size: 12px;
+  .brand-product {
+    padding-inline-start: 6px;
+    font-size: 20px;
   }
   .library {
     padding-block: 25px 35px;
@@ -1933,10 +1910,6 @@ main:focus {
   }
 }
 @media (max-width: 400px) {
-  .studio-name {
-    max-width: 6em;
-    line-height: 1.15;
-  }
   .rail-state > div {
     gap: 1px;
   }

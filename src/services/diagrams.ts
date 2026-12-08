@@ -58,7 +58,7 @@ let seq = 0
 export async function renderDiagram(code: string) {
   const api = await loadMermaid()
   await api.parse(code)
-  const id = 'folioGraph' + ++seq
+  const id = 'slidesGraph' + ++seq
   try {
     const { svg } = await api.render(id, code)
     return svg

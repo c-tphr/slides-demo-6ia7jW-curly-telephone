@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { FolioMark } from './components/Art'
+import { SlidesMark } from './components/Art'
 import { Dialog } from './components/Dialog'
 import { Icon, type IconName } from './components/Icon'
 import { Library } from './components/Library'
 import { Progress, Triage } from './components/Triage'
 import { Workspace } from './components/Workspace'
 import { ingestionService } from './services/ingestion'
+import { readDraft } from './services/drafts'
 import { translationService } from './services/translation'
+import { useDraftSave } from './useDraftSave'
 import type { DeckData, DeckState } from './model'
 import './style.css'
 
@@ -20,6 +22,7 @@ function App() {
     [guide, setGuide] = useState(false),
     [notice, setNotice] = useState('')
   const timer = useRef<number>()
+  const autosave = useDraftSave()
   const previousStage = useRef(stage)
   function toast(s: string) {
     clearTimeout(timer.current)
@@ -37,18 +40,33 @@ function App() {
         ? 'Deck library'
         : stage === 'triage'
           ? 'Slide triage'
-          : 'Translation workspace') + ' · Folio'
+          : 'Translation workspace') + ' · Workbench Slides'
   }, [stage])
   async function open(source: string | File) {
     const d = await ingestionService.loadDeck(source)
+    let previous = saved[d.id]
+    if (!previous || autosave.status[d.id] === 'saved') {
+      try {
+        const draft = await readDraft(d)
+        if (draft) {
+          previous = draft
+          setSaved((old) => ({ ...old, [d.id]: draft }))
+        }
+      } catch {
+        toast(
+          'Could not open the draft in browser storage. You can still edit and export this deck.'
+        )
+      }
+    }
     setDeck(d)
-    setSelected(saved[d.id]?.slides.filter((s) => s.vlmApplied).map((s) => s.index) ?? [])
+    setSelected(previous?.slides.filter((s) => s.vlmApplied).map((s) => s.index) ?? [])
     setStage('triage')
     if (typeof source !== 'string')
       toast('Live parsing is mocked. Opened the regional strategy sample.')
   }
   function change(d: DeckState) {
     setSaved((old) => ({ ...old, [d.id]: d }))
+    autosave.queue(d)
   }
   async function translate() {
     if (!deck || progress !== null) return
@@ -80,7 +98,7 @@ function App() {
     [
       'focus',
       'Inspect the source',
-      'Preview the Chinese slides. Select a VLM layout pass to improve reading order and grouping on complex slides.',
+      'Preview the Chinese slides. For slides with several columns or diagrams, turn on VLM to help keep related text and pictures together in English.',
     ],
     [
       'edit',
@@ -102,25 +120,17 @@ function App() {
         <div className="header-inner">
           <button
             className="brand"
-            aria-label="Folio deck library"
+            aria-label="Workbench Slides deck library"
             onClick={() => setStage('library')}
           >
-            <FolioMark />
-            <span>Folio</span>
+            <SlidesMark />
+            <span className="brand-parent">Workbench</span>{' '}
+            <span className="brand-product">Slides</span>
           </button>
-          <span className="brand-divider" />
-          <span className="studio-name">Translation Studio</span>
-          <div className="header-actions">
-            <span className="local-status">
-              <Icon name="folder" size={15} />
-              Local workspace
-            </span>
-            <span className="header-divider" />
-            <button className="guide-link" onClick={() => setGuide(true)}>
-              <Icon name="book" size={17} />
-              Workflow guide
-            </button>
-          </div>
+          <button className="guide-link" onClick={() => setGuide(true)}>
+            <Icon name="book" size={17} />
+            Workflow guide
+          </button>
         </div>
       </header>
       {stage === 'library' ? (
@@ -138,6 +148,8 @@ function App() {
           key={deck.id}
           deck={saved[deck.id]}
           change={change}
+          saveStatus={autosave.status[deck.id] ?? 'pending'}
+          retrySave={() => autosave.retry(deck.id)}
           library={() => setStage('library')}
           triage={() => {
             setSelected(saved[deck.id].slides.filter((s) => s.vlmApplied).map((s) => s.index))

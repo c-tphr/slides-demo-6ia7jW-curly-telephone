@@ -1,4 +1,4 @@
-name: Deploy Folio to GitHub Pages
+name: Deploy Workbench Slides to GitHub Pages
 
 on:
   workflow_dispatch:

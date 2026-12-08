@@ -6,15 +6,25 @@ import { DiagramEditor, Editable, SourceSlide, TargetSlide, type FocusLinks } fr
 import { Icon } from './Icon'
 import { Switch } from './Triage'
 import { Dialog } from './Dialog'
+import type { SaveStatus } from '../useDraftSave'
 
 type Props = {
   deck: DeckState
   change: (deck: DeckState) => void
+  saveStatus: SaveStatus
+  retrySave: () => void
   library: () => void
   triage: () => void
   toast: (s: string) => void
 }
-export function Workspace({ deck, change, library, triage, toast }: Props) {
+const saveLabels: Record<SaveStatus, string> = {
+  pending: 'Saving changes…',
+  saved: 'Saved in this browser',
+  failed: 'Changes pending',
+  conflict: 'Unsaved · Updated in another tab',
+}
+
+export function Workspace({ deck, change, saveStatus, retrySave, library, triage, toast }: Props) {
   const [i, setI] = useState(0),
     [rail, setRail] = useState(true),
     [sync, setSync] = useState(true)
@@ -161,8 +171,21 @@ export function Workspace({ deck, change, library, triage, toast }: Props) {
               </span>
             )}
             <span className="status-pill">
-              <Icon name="sync" size={14} />
-              {total} slides synced
+              <span
+                role="status"
+                title={
+                  saveStatus === 'conflict'
+                    ? 'Export your edits before refreshing to open the newer draft.'
+                    : undefined
+                }
+              >
+                {saveLabels[saveStatus]}
+              </span>
+              {saveStatus === 'failed' && (
+                <button className="text-button" onClick={retrySave}>
+                  Retry save
+                </button>
+              )}
             </span>
           </div>
         </div>
@@ -179,13 +202,8 @@ export function Workspace({ deck, change, library, triage, toast }: Props) {
             <span>Slides</span>
           </button>
           <div className="switch-label sync-switch">
-            <Switch
-              on={sync}
-              onClick={() => setSync(!sync)}
-              label={'Sync Highlighting: ' + (sync ? 'On' : 'Off')}
-            >
+            <Switch on={sync} onClick={() => setSync(!sync)} label="Sync highlighting">
               Sync highlighting
-              <span className="switch-state">{sync ? 'On' : 'Off'}</span>
             </Switch>
           </div>
         </div>

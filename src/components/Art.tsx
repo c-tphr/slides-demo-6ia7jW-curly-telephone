@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { DeckData } from '../model'
 
-export function FolioMark() {
+export function SlidesMark() {
   return (
     <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
       <rect x="1" y="1" width="38" height="38" rx="9" fill="#243e32" />

@@ -107,7 +107,7 @@ export async function toPptx(deck: DeckState) {
   const { default: PowerPoint } = await import('pptxgenjs')
   const pptx = new PowerPoint()
   pptx.layout = 'LAYOUT_WIDE'
-  pptx.author = 'Folio Translation Studio'
+  pptx.author = 'Workbench Slides'
   pptx.title = deck.titleEn
   const color = { strategy: '2B5542', operations: '895639', technology: '645B87' }[deck.theme]
   const tint = { strategy: 'E8EFE4', operations: 'F6EBDD', technology: 'EEEAF5' }[deck.theme]

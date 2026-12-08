@@ -1,6 +1,6 @@
-# Folio Translation Studio
+# Workbench Slides
 
-Folio is a static Chinese-to-English slide translation and post-editing workspace. Its three sample decks contain 14 paired slides. Source elements retain stable shape IDs so a linguist can trace each English block back to its Chinese source. Edits, coverage decisions, diagram changes, and notes stay in browser memory while the page is open.
+Workbench Slides is a static Chinese-to-English slide translation and post-editing workspace. Its three sample decks contain 14 paired slides. Source elements retain stable shape IDs so a linguist can trace each English block back to its Chinese source. The app automatically saves edits, layout choices, coverage decisions, diagrams, and notes in this browser. Reopen the same deck to resume. If browser storage is unavailable, the workspace shows pending changes and offers a retry. You can still export your work.
 
 ## Offline build
 
@@ -23,7 +23,7 @@ The production site is in `dist/`. Run `npm run preview` and open the local URL 
 ## Publish on GitHub Pages
 
 1. In the repository, open **Settings → Pages → Build and deployment** and choose **GitHub Actions** as the source.
-2. Open **Actions → Deploy Folio to GitHub Pages → Run workflow**, select `main`, and start the deployment.
+2. Open **Actions → Deploy Workbench Slides to GitHub Pages → Run workflow**, select `main`, and start the deployment.
 3. Open the environment URL from the successful deployment. A project site runs under `https://OWNER.github.io/REPOSITORY/`.
 
 The workflow uploads `dist/`. GitHub manages the Actions runner and deployment separately from the offline application build. For another static host, copy the contents of `dist/` into any directory. Vite emits relative asset URLs and screen transitions use React state, so refreshing the project subpath returns to the library.
