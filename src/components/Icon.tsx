@@ -17,6 +17,7 @@ const paths = {
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm0-10v6m0-10v1',
   focus: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6m5-3h8m-4-4v8',
   expand: 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6',
+  comment: 'M4 4h16v12H9l-5 4V4zm4 5h8',
   notes: 'M4 4h16v12l-4 4H4zm4 5h8m-8 4h6m2 7v-4h4',
   sync: 'M4 9h14l-4-4M20 15H6l4 4',
   code: 'm8 7-5 5 5 5m8-10 5 5-5 5m-3-14-2 18',

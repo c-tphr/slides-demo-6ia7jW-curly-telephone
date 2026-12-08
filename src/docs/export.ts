@@ -1,13 +1,23 @@
 import type { DocComment, DocState, LiveBlock, TargetSentence } from './model'
 import { targetPageBlocks } from './services'
 
+/** Controls imported comments. Authored translation feedback always travels in the Word file. */
 export type DocExportOptions = { includeComments?: boolean }
 
-export function exportContent(state: DocState, { includeComments = true }: DocExportOptions) {
+export function exportContent(
+  state: DocState,
+  { includeComments = true }: DocExportOptions,
+  wordReview = false
+) {
   const pages = state.pages.map((page) =>
     targetPageBlocks(state, page).filter(
       (block) =>
-        block.targetSentences.some((s) => s.enText.trim()) ||
+        block.targetSentences.some(
+          (s) =>
+            s.enText.trim() ||
+            (wordReview &&
+              (s.review?.runs?.length || s.review?.comments?.length || s.footnoteRefs?.length))
+        ) ||
         block.tableRows?.length ||
         (block.visualMeta &&
           ['visual_kept', 'visual_summary', 'official_seal'].includes(block.targetType))
@@ -125,7 +135,7 @@ export function toMarkdown(state: DocState, options: DocExportOptions = {}) {
 
 export async function toDocx(state: DocState, options: DocExportOptions = {}): Promise<Blob> {
   const { writeWord } = await import('./word')
-  return writeWord(state, exportContent(state, options))
+  return writeWord(state, exportContent(state, options, true))
 }
 
 export const docExportService = { toMarkdown, toDocx }

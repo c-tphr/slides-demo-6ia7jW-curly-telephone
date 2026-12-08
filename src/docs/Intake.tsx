@@ -335,13 +335,11 @@ export function Triage({
             {doc.hasTrackChanges && (
               <label>
                 <strong>
-                  Track Changes{' '}
-                  <span className="doc-tag">
-                    {doc.trackChangesCount} tracked revisions detected
-                  </span>
+                  Source Track Changes{' '}
+                  <span className="doc-tag">{doc.trackChangesCount} source revisions detected</span>
                 </strong>
                 <select
-                  aria-label="Track Changes"
+                  aria-label="Source Track Changes"
                   value={o.trackChangesMode}
                   onChange={(e) =>
                     update({

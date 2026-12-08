@@ -23,6 +23,7 @@
   --ink: #1e3442;
   --faded: #526774;
   --border: #d5e1e7;
+  --field-border: #7c909d;
   --paper: #f1f5f8;
   --primary: #326c8d;
   --primary-hover: #285a77;
@@ -147,8 +148,8 @@ main:focus {
 .button:hover:not(:disabled),
 .icon-button:hover:not(:disabled),
 .pane-nav button:hover:not(:disabled) {
-  border-color: #bcc4d4;
-  background: #f2f4fa;
+  border-color: var(--accent-edge);
+  background: var(--active-tint);
 }
 .button.primary {
   border-color: var(--primary);

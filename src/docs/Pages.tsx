@@ -19,6 +19,8 @@ export interface PageActions {
   fade: boolean
   select: (b: DocBlock, ids: string[], targetId?: string) => void
   setHover: (v: Selection | null) => void
+  addComment: (id?: string) => void
+  openFeedback: (id: string) => void
   begin: () => void
   edit: (id: string, text: string) => void
   finish: (s: Segment, before: string, after: string) => void
@@ -91,7 +93,7 @@ function refs(values: number[] | undefined, a: PageActions) {
 function revision(tag: string | undefined) {
   return tag ? (
     <small className={'doc-revision rev-' + tag}>
-      [{tag === 'inserted' ? 'Inserted' : 'Deleted'}]
+      {tag === 'inserted' ? 'Source insertion' : 'Source deletion'}
     </small>
   ) : null
 }
@@ -182,6 +184,10 @@ export function DocumentPage({
       )
     }
     function targetSpan(s: Segment, sentence?: TargetSentence) {
+      const item = sentence ?? b.tableRows?.flatMap((r) => r.cells).find((c) => c.id === s.id)
+      const reviews = item?.review
+      const hasComments = !!reviews?.comments?.length,
+        hasChanges = !!reviews?.runs?.some((r) => r.kind !== 'text')
       const qi = local.filter((x) => x.targetSentenceId === s.id)
       const tag = b.sourceSentences.find(
         (z) => s.sourceIds.includes(z.id) && z.revisionTag
@@ -206,6 +212,8 @@ export function DocumentPage({
               classes={
                 (linked(s.id, s.sourceIds) ? 'doc-linked ' : '') +
                 (commentedIds.has(s.id) ? 'doc-commented ' : '') +
+                (hasChanges ? 'reviewer-changed ' : '') +
+                (hasComments ? 'reviewer-commented ' : '') +
                 (s.edited ? 'doc-edited' : '')
               }
               canMergeLeft={!!sentence && b.targetSentences[0]?.id !== s.id}
@@ -222,6 +230,15 @@ export function DocumentPage({
             />
           </span>
           {refs(sentence?.footnoteRefs, a)}
+          {(hasComments || hasChanges) && (
+            <button
+              className="doc-feedback-marker"
+              aria-label={'Review feedback for ' + (s.en.slice(0, 72) || 'empty English text')}
+              onClick={() => a.openFeedback(s.id)}
+            >
+              <Icon name={hasComments ? 'comment' : 'edit'} size={11} />
+            </button>
+          )}
         </Fragment>
       )
     }
@@ -356,6 +373,12 @@ export function DocumentPage({
                 <button onClick={() => boundary('split')}>Split at cursor</button>
               </>
             )}
+            <button
+              onClick={() => a.addComment(a.active?.targetId)}
+              aria-label="Comment on this text"
+            >
+              <Icon name="comment" size={12} /> Comment
+            </button>
             {entries.some((e) => e.id === a.active?.targetId && e.edited) && <span>Edited</span>}
           </div>
         )}

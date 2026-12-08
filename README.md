@@ -14,6 +14,8 @@ npm ci --offline --cache ./vendor/npm-cache && npm run build
 
 The production site is in `dist/`. Run `npm run preview` and open the local URL printed by Vite. For development, use `npm run dev`. Both commands serve assets locally. A browser must access the app through an HTTP server to load its ES modules. Clipboard access works on localhost or HTTPS, with a selection-based copy fallback.
 
+Run `node --test` to check Unicode revision boundaries and native Word footnote comment anchors.
+
 ### Vendored dependencies
 
 - `package-lock.json` pins the application and build dependency graph. `vendor/npm-cache/_cacache/` contains its content-addressed npm tarballs and lookup index. Commit both parts of the cache.
@@ -39,7 +41,13 @@ Vite emits relative URLs. The landing page is at `/`, the document library at `/
 | Official Policy Notice on Compute Infrastructure · PDF · 4 pages | `84dc2026-0002-4000-8000-000000000002` | Run SI Vision on pages 2–4 to recover the reading order, sidebar, chart summary and seal transcription. Compare the result with the original and restore the omitted sidebar note. |
 | Master Cloud Services Agreement & Tech Spec · Word · 6 pages | `84dc2026-0003-4000-8000-000000000003` | Exclude the two-page appendix, check the Article 3.2 number and SLA percentage, and apply a revised legal phrase to matching segments. |
 
-Open a document, select sections or pages and choose **Translate Document**. The source stays read-only. Edit English sentences in the page, then inspect or copy the Markdown or download a Word document. **Include review comments** controls annotations in both exports. The PDF sample demonstrates pre-authored extraction and layout recovery. All sample files and edits stay in the browser.
+Open a document, select sections or pages and choose **Translate Document**. The source stays read-only. Edit English sentences in the page, then inspect or copy the Markdown or download a Word document. **Include source comments** controls whether imported Word comments appear in the Markdown and Word exports. The PDF sample demonstrates pre-authored extraction and layout recovery. All sample files and edits stay in the browser.
+
+### Give translation feedback
+
+Select an English phrase, sentence or table cell, then choose **Add comment**. Enter your reviewer name and feedback. **Track my edits** records your subsequent English edits. Turn tracking off to continue editing normally. Open **Translation review** to find comments, jump to the relevant passage, or accept or reject an English edit.
+
+**Download .docx** hands the feedback to another translator as native Word comments and tracked insertions and deletions. Each carries its reviewer's name. Footnote comments attach to the corresponding superscript in the Word document. The source-revision setting in document triage controls imported revisions separately. Clean Markdown uses the current English text.
 
 ## Try Workbench Sheets
 

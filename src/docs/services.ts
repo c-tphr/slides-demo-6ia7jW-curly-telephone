@@ -1,5 +1,15 @@
 import { documents } from './fixtures'
 import { issuesFor } from './qa'
+import {
+  collectReviewedBlock,
+  defaultReviewer,
+  editReviewedItem,
+  mergeReview,
+  newRevision,
+  restoreReviewedBlock,
+  splitReview,
+  type RevisionStamp,
+} from './review'
 import type {
   DocBlock,
   DocEdits,
@@ -8,6 +18,8 @@ import type {
   DocumentData,
   LiveBlock,
   TargetSentence,
+  TableCell,
+  ReviewerSettings,
 } from './model'
 
 export const docIngestionService = {
@@ -70,8 +82,12 @@ export function collectEdits(state: DocState): DocEdits {
   const edits: DocEdits = {
     blocks: { ...state.archivedEdits.blocks },
     comments: { ...state.archivedEdits.comments },
+    reviewed: { ...state.archivedEdits.reviewed },
   }
   for (const b of state.blocks) {
+    const reviewed = collectReviewedBlock(b, edits.reviewed![b.id])
+    if (reviewed) edits.reviewed![b.id] = reviewed
+    else delete edits.reviewed![b.id]
     if (
       b.dismissed ||
       b.targetSentences.some((s) => s.isEdited) ||
@@ -92,7 +108,8 @@ export function buildState(
   doc: DocumentData,
   options: DocOptions,
   archivedEdits: DocEdits,
-  dismissedAlerts: string[]
+  dismissedAlerts: string[],
+  reviewer: ReviewerSettings = defaultReviewer
 ): DocState {
   const pages = scopedPages(doc, options)
   if (!pages.length)
@@ -115,14 +132,19 @@ export function buildState(
       doc.vlmRecommendedPages.includes(b.pageNumber) &&
       !vision &&
       ['callout_sidebar', 'visual_summary', 'official_seal'].includes(b.type)
-    blocks.push({
-      ...b,
-      ...archivedEdits.blocks[variantKey(b, options)],
-      sourceSentences,
-      targetSentences:
-        archivedEdits.blocks[variantKey(b, options)]?.targetSentences ?? targetSentences,
-      targetType: degraded ? 'paragraph' : b.type,
-    })
+    blocks.push(
+      restoreReviewedBlock(
+        {
+          ...b,
+          ...archivedEdits.blocks[variantKey(b, options)],
+          sourceSentences,
+          targetSentences:
+            archivedEdits.blocks[variantKey(b, options)]?.targetSentences ?? targetSentences,
+          targetType: degraded ? 'paragraph' : b.type,
+        },
+        archivedEdits.reviewed?.[b.id]
+      )
+    )
   }
   const availableBlocks = new Set(blocks.map((b) => b.id))
   const comments = doc.comments
@@ -145,6 +167,7 @@ export function buildState(
     blocks,
     pages,
     archivedEdits,
+    reviewer,
     dismissedAlerts,
     comments,
     sections: doc.sections.filter((s) => blocks.some((b) => b.sectionId === s.id)),
@@ -159,7 +182,8 @@ export const docTranslationService = {
       doc,
       options,
       previous ? collectEdits(previous) : { blocks: {}, comments: {} },
-      previous?.dismissedAlerts ?? []
+      previous?.dismissedAlerts ?? [],
+      previous?.reviewer ?? defaultReviewer
     )
   },
 }
@@ -206,9 +230,24 @@ export function segmentsOf(b: LiveBlock): Segment[] {
     ),
   ]
 }
-export function replaceSegments(state: DocState, ids: Set<string>, value: string): DocState {
-  function edit<T extends { id: string; enText: string }>(s: T) {
-    return ids.has(s.id) ? { ...s, enText: value, isEdited: true } : s
+export function replaceSegments(
+  state: DocState,
+  ids: Set<string>,
+  value: string,
+  session?: RevisionStamp
+): DocState {
+  const stamp = state.reviewer.tracking
+    ? (session ?? newRevision(state.reviewer.author))
+    : undefined
+  function edit<T extends TargetSentence | TableCell>(s: T) {
+    // Batch edits have a distinct native revision at each affected occurrence.
+    return ids.has(s.id)
+      ? editReviewedItem(
+          s,
+          value,
+          stamp && ids.size > 1 ? { ...stamp, revisionId: crypto.randomUUID() } : stamp
+        )
+      : s
   }
   return {
     ...state,
@@ -251,12 +290,14 @@ export function changeBoundary(
   let focusId = id
   if (operation === 'split') {
     if (!Number.isInteger(offset) || offset <= 0 || offset >= s.enText.length) return
+    const nextUnit = s.enText.charCodeAt(offset)
+    if (nextUnit >= 0xdc00 && nextUnit <= 0xdfff) return
     const first = s.enText.slice(0, offset),
       rest = s.enText.slice(offset)
-    const left = first.trimEnd(),
-      right = rest.trimStart()
+    const left = s.review?.runs ? first : first.trimEnd(),
+      right = s.review?.runs ? rest : rest.trimStart()
     const joinBefore = first.slice(left.length) + rest.slice(0, rest.length - right.length)
-    if (!left || !right) return
+    if (!left.trim() || !right.trim()) return
     const second: TargetSentence = {
       ...s,
       joinBefore,
@@ -265,7 +306,13 @@ export function changeBoundary(
       commentIds: [],
       isEdited: true,
     }
-    sentences.splice(at, 1, { ...s, enText: left, footnoteRefs: [], isEdited: true }, second)
+    const [leftReview, rightReview] = splitReview(s, left, joinBefore, second)
+    sentences.splice(
+      at,
+      1,
+      { ...s, enText: left, footnoteRefs: [], isEdited: true, review: leftReview },
+      { ...second, review: rightReview }
+    )
     focusId = second.id
   } else {
     const start = operation === 'left' ? at - 1 : at
@@ -274,6 +321,7 @@ export function changeBoundary(
     if (!a || !b) return
     const merged = {
       ...a,
+      review: mergeReview(a, b),
       enText: a.enText + (b.joinBefore ?? ' ') + b.enText,
       sourceSentenceIds: [...new Set([...a.sourceSentenceIds, ...b.sourceSentenceIds])],
       commentIds: [

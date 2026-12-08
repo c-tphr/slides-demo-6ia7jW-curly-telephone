@@ -8,6 +8,7 @@ import { copyMarkdown } from '../services/export'
 import type { DocBlock, DocState, DocumentData, LiveBlock, ViewportMode } from './model'
 import {
   changeBoundary,
+  segmentsOf,
   docTranslationService,
   identicalMatches,
   replaceSegments,
@@ -17,6 +18,15 @@ import {
 import { issuesFor, resolveIssue, type Issue } from './qa'
 import { toMarkdown, toDocx } from './export'
 import { DocumentPage, type PageActions, type Selection } from './Pages'
+import { ReviewerPanel, ReviewerCommentDialog, type CommentAnchor } from './ReviewerPanel'
+import {
+  addReviewerComment,
+  decideRevision,
+  newRevision,
+  reviewEntries,
+  type ReviewEntry,
+  type RevisionStamp,
+} from './review'
 import { Inline, placeCaret } from './Inline'
 import { SourcePaper } from './Paper'
 
@@ -63,6 +73,12 @@ export function Workspace({
   const [trayMode, setTrayMode] = useState('auto'),
     [trayOverride, setTrayOverride] = useState<boolean | null>(null),
     [noteId, setNoteId] = useState('')
+  const [reviewPanel, setReviewPanel] = useState<string | null>(null),
+    [composer, setComposer] = useState<{ page: number; anchor: CommentAnchor | null } | null>(null)
+  const selectedQuote = useRef<CommentAnchor | null>(null),
+    lastEdited = useRef<CommentAnchor | null>(null),
+    stamp = useRef<RevisionStamp>()
+  const feedback = useMemo(() => reviewEntries(state), [state])
   const [undoLabel, setUndoLabel] = useState(''),
     [boundaryNotice, setBoundaryNotice] = useState('')
   const sourcePane = useRef<HTMLDivElement>(null),
@@ -101,7 +117,7 @@ export function Workspace({
     const snapshot = history.current.pop()
     if (snapshot) {
       start.current = null
-      apply(snapshot.state)
+      apply({ ...snapshot.state, reviewer: latest.current.reviewer })
       setActive(null)
       setHover(null)
       setBoundaryNotice('')
@@ -154,6 +170,12 @@ export function Workspace({
   function select(b: DocBlock, ids: string[], targetId?: string) {
     activatePage(b.pageNumber)
     setActive({ blockId: b.id, ids, targetId })
+    if (targetId) {
+      const item = segmentsOf(latest.current.blocks.find((x) => x.id === b.id)!).find(
+        (s) => s.id === targetId
+      )
+      if (item) lastEdited.current = { blockId: b.id, targetId, quote: item.en, offset: 0 }
+    }
     setHover(null)
     const live = latest.current.blocks.find((x) => x.id === b.id)
     const hits = live?.targetSentences.filter((s) =>
@@ -240,7 +262,11 @@ export function Workspace({
       }
     }
     function outside(e: PointerEvent) {
-      if (!(e.target as HTMLElement)?.closest('[data-block-id],.doc-comments,.doc-undo,dialog')) {
+      if (
+        !(e.target as HTMLElement)?.closest(
+          '[data-block-id],.doc-comments,.doc-undo,.doc-review-toolbar,dialog'
+        )
+      ) {
         setActive(null)
         setHover(null)
       }
@@ -252,6 +278,65 @@ export function Workspace({
       document.removeEventListener('pointerdown', outside)
     }
   })
+  function captureQuote() {
+    const selection = window.getSelection()
+    if (!selection?.rangeCount) return
+    const element =
+      selection.anchorNode?.parentElement?.closest<HTMLElement>('[data-target-sentence]')
+    if (!element || !targetPane.current?.contains(element)) return
+    if (selection.isCollapsed || !element.contains(selection.focusNode)) {
+      selectedQuote.current = null
+      return
+    }
+    const range = selection.getRangeAt(0),
+      prefix = range.cloneRange()
+    prefix.selectNodeContents(element)
+    prefix.setEnd(range.startContainer, range.startOffset)
+    const block = element.closest<HTMLElement>('[data-block-id]')
+    if (block)
+      selectedQuote.current = {
+        blockId: block.dataset.blockId!,
+        targetId: element.dataset.targetSentence!,
+        quote: range.toString(),
+        offset: prefix.toString().length,
+      }
+  }
+  useEffect(() => {
+    document.addEventListener('selectionchange', captureQuote)
+    return () => document.removeEventListener('selectionchange', captureQuote)
+  }, [])
+  function addComment(id?: string) {
+    const targetId = id ?? active?.targetId ?? lastEdited.current?.targetId
+    const block = latest.current.blocks.find(
+      (b) => b.pageNumber === page && !b.dismissed && segmentsOf(b).some((s) => s.id === targetId)
+    )
+    const segment = block && segmentsOf(block).find((s) => s.id === targetId)
+    const selected = selectedQuote.current
+    const anchor =
+      segment && block
+        ? selected?.targetId === segment.id &&
+          segment.en.slice(selected.offset, selected.offset! + selected.quote.length) ===
+            selected.quote
+          ? selected
+          : { blockId: block.id, targetId: segment.id, quote: segment.en, offset: 0 }
+        : null
+    setComposer({ page, anchor })
+  }
+  function revealFeedback(entry: ReviewEntry) {
+    setReviewPanel(null)
+    jump(entry.page, entry.blockId)
+    requestAnimationFrame(() => {
+      const el = targetPane.current?.querySelector<HTMLElement>(
+        '[data-target-sentence="' + CSS.escape(entry.targetId) + '"]'
+      )
+      el?.focus({ preventScroll: true })
+      if (el && targetPane.current) {
+        const pane = targetPane.current
+        const top = el.getBoundingClientRect().top - pane.getBoundingClientRect().top
+        if (top < 0 || top > pane.clientHeight - 50) setScroll(pane, pane.scrollTop + top - 25)
+      }
+    })
+  }
   function finish(s: Segment, before: string, after: string) {
     if (before === after) {
       start.current = null
@@ -334,11 +419,21 @@ export function Workspace({
     sync,
     fade,
     select,
+    addComment,
+    openFeedback: setReviewPanel,
     setHover,
     begin: () => {
       start.current = latest.current
+      stamp.current = newRevision(latest.current.reviewer.author)
     },
-    edit: (id, text) => apply(replaceSegments(latest.current, new Set([id]), text)),
+    edit: (id, text) => {
+      const initial = start.current
+      const initialItem = initial?.blocks.flatMap(segmentsOf).find((s) => s.id === id)
+      // Preserve other authors' runs between separate caret edits in the same session.
+      // Returning to the exact starting text also restores its original annotations.
+      if (initial && initialItem?.en === text) apply(initial)
+      else apply(replaceSegments(latest.current, new Set([id]), text, stamp.current))
+    },
     finish,
     cancel: () => {
       if (start.current) apply(start.current)
@@ -426,7 +521,7 @@ export function Workspace({
           {!state.comments.length && (
             <span className="status-pill">
               <Icon name="notes" size={13} />
-              No comments
+              No source comments
             </span>
           )}
           <SaveIndicator saveStatus={saveStatus} retrySave={retrySave} />
@@ -486,7 +581,7 @@ export function Workspace({
                   checked={includeComments}
                   onChange={(e) => setIncludeComments(e.target.checked)}
                 />
-                Include review comments
+                Include source comments
               </label>
             </details>
           </div>
@@ -639,14 +734,52 @@ export function Workspace({
               aria-label={source ? 'Chinese source document' : 'English translation'}
             >
               <header className="doc-pane-head">
-                <div>
+                <div className="doc-pane-identity">
                   <span className="lang-chip">{source ? 'ZH' : 'EN'}</span>
                   <h2>{source ? 'Source document' : 'Translation'}</h2>
                 </div>
-                <span>
+                <span className="doc-pane-access">
                   <Icon name={source ? 'lock' : 'edit'} size={12} />
                   {source ? 'Read-only' : 'Editable'}
                 </span>
+                {!source && (
+                  <div
+                    className="doc-review-toolbar"
+                    role="group"
+                    aria-label="Translation review controls"
+                  >
+                    <button className="button compact" onClick={() => setReviewPanel('')}>
+                      <Icon name="notes" size={14} />
+                      Translation review
+                      {feedback.length > 0 && (
+                        <span className="doc-feedback-count">{feedback.length}</span>
+                      )}
+                    </button>
+                    <Switch
+                      label="Track my edits"
+                      on={state.reviewer.tracking}
+                      onClick={() =>
+                        apply({
+                          ...latest.current,
+                          reviewer: {
+                            ...latest.current.reviewer,
+                            tracking: !latest.current.reviewer.tracking,
+                          },
+                        })
+                      }
+                    >
+                      Track my edits
+                    </Switch>
+                    <button
+                      className="button compact"
+                      onPointerDown={captureQuote}
+                      onClick={() => addComment()}
+                    >
+                      <Icon name="comment" size={14} />
+                      Add comment
+                    </button>
+                  </div>
+                )}
               </header>
               <div
                 className="doc-scroll"
@@ -683,7 +816,7 @@ export function Workspace({
               }}
             >
               <Icon name="notes" size={14} />
-              <strong>Review Comments</strong>
+              <strong>Source review comments</strong>
               <span>
                 {notes.length || 'None on this page'} · {trayOpen ? 'Collapse' : 'Expand'}
               </span>
@@ -728,12 +861,12 @@ export function Workspace({
                 </div>
                 <div className="notes-body">
                   <div>
-                    <span className="small-label">Chinese comment</span>
+                    <span className="small-label">Original comment</span>
                     <p lang="zh-CN">{note.zhText}</p>
                   </div>
                   <div>
                     <span className="small-label">
-                      English comment{note.isEdited ? ' · Edited' : ''}
+                      Translated source comment{note.isEdited ? ' · Edited' : ''}
                     </span>
                     <p>
                       <Inline
@@ -790,6 +923,49 @@ export function Workspace({
           </button>
         </div>
       )}
+      {composer && !proposal && (
+        <ReviewerCommentDialog
+          state={state}
+          page={composer.page}
+          initial={composer.anchor}
+          close={() => setComposer(null)}
+          save={(anchor, text, author) => {
+            update(
+              addReviewerComment(
+                latest.current,
+                anchor.blockId,
+                anchor.targetId,
+                anchor.quote,
+                text,
+                author,
+                anchor.offset
+              ),
+              'reviewer comment'
+            )
+            setComposer(null)
+            toast('Reviewer comment added.')
+          }}
+        />
+      )}
+      {reviewPanel !== null && (
+        <ReviewerPanel
+          state={state}
+          entries={feedback}
+          filterId={reviewPanel}
+          close={() => setReviewPanel(null)}
+          jump={revealFeedback}
+          rename={(author) => {
+            if (author !== latest.current.reviewer.author)
+              apply({ ...latest.current, reviewer: { ...latest.current.reviewer, author } })
+          }}
+          decide={(entry, accept) =>
+            update(
+              decideRevision(latest.current, entry.id, accept),
+              accept ? 'accepted change' : 'rejected change'
+            )
+          }
+        />
+      )}
       {proposal && (
         <Dialog title="Apply to other identical segments?" onClose={() => propagate(false)}>
           <div className="segment-propagate">
@@ -833,7 +1009,7 @@ export function Workspace({
                   checked={includeComments}
                   onChange={(e) => setIncludeComments(e.target.checked)}
                 />
-                Include review comments
+                Include source comments
               </label>
               <button className="button compact" onClick={() => void copy()}>
                 <Icon name="copy" size={13} />

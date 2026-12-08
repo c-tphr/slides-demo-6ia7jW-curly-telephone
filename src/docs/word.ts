@@ -1,15 +1,9 @@
 import {
   AlignmentType,
   BorderStyle,
-  CommentRangeEnd,
-  CommentRangeStart,
-  CommentReference,
-  DeletedTextRun,
   Document,
-  FootnoteReferenceRun,
   HeadingLevel,
   ImageRun,
-  InsertedTextRun,
   LevelFormat,
   Packer,
   Paragraph,
@@ -19,7 +13,6 @@ import {
   TableRow,
   TextRun,
   WidthType,
-  type ICommentOptions,
   type ISectionOptions,
   type ParagraphChild,
 } from 'docx'
@@ -27,6 +20,7 @@ import { rasterize } from '../services/rasterize'
 import { revisionOf, type ExportContent } from './export'
 import type { DocState, LiveBlock, TargetSentence } from './model'
 import { docVisualSvg } from './visuals'
+import { WordReview } from './wordReview'
 
 const headings = {
   heading_1: HeadingLevel.HEADING_1,
@@ -36,7 +30,7 @@ const headings = {
 const edge = { style: BorderStyle.SINGLE, size: 4, color: 'CCDAE2' }
 const shade = (fill: string) => ({ type: ShadingType.CLEAR, fill })
 
-function translatedTable(block: LiveBlock) {
+function translatedTable(block: LiveBlock, review: WordReview) {
   return new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     borders: {
@@ -57,13 +51,12 @@ function translatedTable(block: LiveBlock) {
             (c) =>
               new TableCell({
                 shading: row.isHeader ? shade('DCEBF2') : undefined,
-                children: c.enText.split(/\r?\n/).map(
-                  (text) =>
-                    new Paragraph({
-                      spacing: { after: 30 },
-                      children: [new TextRun({ text, bold: row.isHeader })],
-                    })
-                ),
+                children: [
+                  new Paragraph({
+                    spacing: { after: 30 },
+                    children: review.runs(block, c.id, c.enText, undefined, row.isHeader),
+                  }),
+                ],
               })
           ),
         })
@@ -91,36 +84,17 @@ async function figure(block: LiveBlock) {
 }
 
 export async function writeWord(state: DocState, content: ExportContent): Promise<Blob> {
-  const wordComments: ICommentOptions[] = []
-  let revisionId = 0
-  const exportedAt = new Date().toISOString()
+  const review = new WordReview(state, content)
 
   function sentenceRuns(block: LiveBlock, sentence: TargetSentence): ParagraphChild[] {
-    const starts: CommentRangeStart[] = []
-    const ends: ParagraphChild[] = []
-    for (const c of content.comments.get(sentence.id) ?? []) {
-      const id = wordComments.length
-      wordComments.push({
-        id,
-        author: c.author,
-        date: new Date(c.timestamp),
-        children: c.enText.split(/\r?\n/).map((text) => new Paragraph(text)),
-      })
-      starts.push(new CommentRangeStart(id))
-      // OOXML requires the reference inside a text run, after the end of its range.
-      const ref = new TextRun({ style: 'CommentReference' })
-      ref.addChildElement(new CommentReference(id))
-      ends.unshift(new CommentRangeEnd(id), ref)
-    }
-    const revision = revisionOf(block, sentence, state)
-    const text: ParagraphChild[] = sentence.enText.split(/\r?\n/).map((line, i) => {
-      const opts = { text: line, break: i ? 1 : undefined }
-      if (!revision) return new TextRun(opts)
-      const change = { ...opts, id: ++revisionId, author: 'Workbench Docs', date: exportedAt }
-      return revision === 'inserted' ? new InsertedTextRun(change) : new DeletedTextRun(change)
-    })
+    const text = review.runs(
+      block,
+      sentence.id,
+      sentence.enText,
+      revisionOf(block, sentence, state)
+    )
     const refs = (sentence.footnoteRefs ?? []).filter((index) => content.notes.has(index))
-    return [...starts, ...text, ...ends, ...refs.map((n) => new FootnoteReferenceRun(n))]
+    return [...text, ...refs.flatMap((n) => review.footnoteReference(n))]
   }
 
   function blockRuns(block: LiveBlock) {
@@ -147,7 +121,7 @@ export async function writeWord(state: DocState, content: ExportContent): Promis
       if (kind === 'list_item' && !inList) listInstance++
       inList = kind === 'list_item'
       if (kind === 'table') {
-        children.push(translatedTable(block))
+        children.push(translatedTable(block, review))
       } else if (kind === 'visual_summary') {
         if (block.visualMeta) children.push(await figure(block))
         block.targetSentences.forEach((s, i) =>
@@ -206,7 +180,8 @@ export async function writeWord(state: DocState, content: ExportContent): Promis
       },
     },
     footnotes,
-    comments: wordComments.length ? { children: wordComments } : undefined,
+    comments: review.comments.length ? { children: review.comments } : undefined,
+    features: { trackRevisions: state.reviewer.tracking || undefined },
     numbering: {
       config: [
         {

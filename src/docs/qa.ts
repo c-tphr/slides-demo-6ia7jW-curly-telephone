@@ -1,3 +1,4 @@
+import { newRevision, editReviewedItem } from './review'
 import type { DocQaAlert, DocState, LiveBlock } from './model'
 import { docIngestionService, replaceSegments, segmentsOf } from './services'
 
@@ -215,12 +216,15 @@ export function resolveIssue(
   const restored: LiveBlock = {
     ...block,
     targetSentences: [
-      {
-        id: block.id + '-restored',
-        enText: fix,
-        sourceSentenceIds: block.sourceSentences.map((s) => s.id),
-        isEdited: true,
-      },
+      editReviewedItem(
+        {
+          id: block.id + '-restored',
+          enText: '',
+          sourceSentenceIds: block.sourceSentences.map((s) => s.id),
+        },
+        fix,
+        state.reviewer.tracking ? newRevision(state.reviewer.author) : undefined
+      ),
     ],
   }
   return { ...state, blocks: state.blocks.map((b) => (b.id === block.id ? restored : b)) }

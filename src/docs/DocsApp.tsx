@@ -223,6 +223,11 @@ export default function DocsApp({
                   'Edit English sentences, follow footnotes, and resolve amber issues. Split at the cursor with Ctrl+Enter or ⌘+Enter. Backspace at the start merges with the preceding sentence.',
                 ],
                 [
+                  'notes',
+                  'Review the English translation',
+                  'Select a phrase or sentence and choose Add comment. Turn on Track my edits to record English changes. Translation review shows your feedback and lets you accept or reject each change.',
+                ],
+                [
                   'download',
                   'Export the document',
                   'Copy or inspect the current Markdown, or download a Word document with the selected pages and review comments.',

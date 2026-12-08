@@ -19,7 +19,33 @@ export interface SourceSentence {
   revisionTag?: 'inserted' | 'deleted'
   footnoteRefs?: number[]
 }
+export interface ReviewRun {
+  text: string
+  kind: 'text' | 'inserted' | 'deleted'
+  revisionId?: string
+  author?: string
+  timestamp?: string
+}
+export interface ReviewerComment {
+  id: string
+  blockId: string
+  targetId: string
+  quote: string
+  offset?: number
+  text: string
+  author: string
+  timestamp: string
+}
+export interface SegmentReview {
+  runs?: ReviewRun[]
+  comments?: ReviewerComment[]
+}
+export interface ReviewerSettings {
+  author: string
+  tracking: boolean
+}
 export interface TargetSentence {
+  review?: SegmentReview
   id: string
   sourceSentenceIds: string[]
   joinBefore?: string
@@ -29,6 +55,7 @@ export interface TargetSentence {
   footnoteRefs?: number[]
 }
 export interface TableCell {
+  review?: SegmentReview
   id: string
   zhText: string
   enText: string
@@ -128,10 +155,16 @@ export interface DocState extends Omit<DocumentData, 'blocks'> {
   options: DocOptions
   pages: number[]
   dismissedAlerts: string[]
+  reviewer: ReviewerSettings
   archivedEdits: DocEdits
 }
 
+export interface ReviewedBlock {
+  sentences: TargetSentence[]
+  cells: TableCell[]
+}
 export interface DocEdits {
+  reviewed?: Record<string, ReviewedBlock>
   blocks: Record<string, Pick<LiveBlock, 'targetSentences' | 'tableRows' | 'dismissed'>>
   comments: Record<string, string>
 }
